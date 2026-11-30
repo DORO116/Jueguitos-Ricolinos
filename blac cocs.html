@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>BO2 Zombies 3D - V3</title>
+  <style>
+    body {
+      margin: 0; overflow: hidden; background: #000;
+      font-family: 'Segoe UI', Arial, sans-serif; user-select: none;
+      display: flex; justify-content: center; align-items: center; height: 100vh;
+    }
+    canvas { width: 100vw; height: 100vh; display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="game" width="960" height="540"></canvas>
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width;
+    const H = canvas.height;
+    let gameOver = false;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function playSound(type) {
+      try {
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+
+        if (type === "shoot") {
+          osc.type = "sawtooth"; osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(45, now + 0.09);
+          gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+          osc.start(now); osc.stop(now + 0.09);
+        } else if (type === "laser") {
+          osc.type = "sine"; osc.frequency.setValueAtTime(980, now);
+          osc.frequency.exponentialRampToValueAtTime(190, now + 0.14);
+          gain.gain.setValueAtTime(0.16, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+          osc.start(now); osc.stop(now + 0.14);
+        } else if (type === "boom") {
+          osc.type = "square"; osc.frequency.setValueAtTime(95, now);
+          osc.frequency.exponentialRampToValueAtTime(22, now + 0.35);
+          gain.gain.setValueAtTime(0.24, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+          osc.start(now); osc.stop(now + 0.35);
+        } else if (type === "buy" || type === "door") {
+          osc.type = "triangle"; osc.frequency.setValueAtTime(520, now);
+          osc.frequency.setValueAtTime(840, now + 0.09);
+          gain.gain.setValueAtTime(0.16, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.24);
+          osc.start(now); osc.stop(now + 0.24);
+        } else if (type === "round") {
+          osc.type = "sawtooth"; osc.frequency.setValueAtTime(140, now);
+          osc.frequency.linearRampToValueAtTime(110, now + 0.6);
+          gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.65);
+          osc.start(now); osc.stop(now + 0.65);
+        }
+      } catch (e) {}
+    }
+    const SIZE = 20;
+    const MAP = new Array(SIZE * SIZE).fill(0);
+
+    function setTile(x, y, v) { if (x >= 0 && x < SIZE && y >= 0 && y < SIZE) MAP[y * SIZE + x] = v; }
+    function getTile(x, y) {
+      const ix = Math.floor(x), iy = Math.floor(y);
+      if (ix < 0 || ix >= SIZE || iy < 0 || iy >= SIZE) return 1;
+      return MAP[iy * SIZE + ix];
+    }
+
+    for (let i = 0; i < SIZE; i++) {
+      setTile(i, 0, 1); setTile(i, SIZE - 1, 1);
+      setTile(0, i, 1); setTile(SIZE - 1, i, 1);
+    }
+    for (let x = 1; x < SIZE - 1; x++) setTile(x, 12, 1);
+    setTile(9, 12, 8); setTile(10, 12, 8);
+    setTile(5, 4, 1); setTile(14, 4, 1); setTile(5, 8, 1); setTile(14, 8, 1);
+
+    setTile(9, 0, 2); setTile(10, 0, 2);
+    setTile(0, 5, 4); setTile(19, 5, 5);
+    setTile(9, 19, 3); setTile(10, 19, 3);
+    setTile(0, 15, 6); setTile(19, 15, 7);
+    setTile(5, 16, 9); setTile(14, 16, 1);
+
+    let doorOpened = false;
+
+    function wallRGB(id) {
+      if (id === 2) return { r: 146, g: 64, b: 14 };
+      if (id === 3) return { r: 88, g: 28, b: 135 };
+      if (id === 4) return { r: 185, g: 28, b: 28 };
+      if (id === 5) return { r: 21, g: 128, b: 61 };
+      if (id === 6) return { r: 194, g: 65, b: 12 };
+      if (id === 7) return { r: 161, g: 98, b: 7 };
+      if (id === 8) return { r: 14, g: 116, b: 144 };
+      if (id === 9) return { r: 190, g: 24, b: 93 };
+      return { r: 68, g: 76, b: 90 };
+    }
+    const WEAPONS = [
+      { id: "mp5", name: "MP5", papName: "MP115 Kollider", damage: 38, magSize: 30, reserve: 150, fireRate: 6, reloadTime: 55, pellets: 1, burst: 1, spread: 0.03, color: "#94a3b8", splash: 0, laser: false },
+      { id: "shotgun", name: "Remington 870", papName: "Refined 870", damage: 35, magSize: 6, reserve: 36, fireRate: 30, reloadTime: 75, pellets: 5, burst: 1, spread: 0.14, color: "#78350f", splash: 0, laser: false },
+      { id: "galil", name: "Galil", papName: "Lamentation", damage: 55, magSize: 35, reserve: 175, fireRate: 7, reloadTime: 65, pellets: 1, burst: 1, spread: 0.02, color: "#475569", splash: 0, laser: false },
+      { id: "hamr", name: "HAMR", papName: "SLDG HAMR", damage: 58, magSize: 125, reserve: 375, fireRate: 6, reloadTime: 95, pellets: 1, burst: 1, spread: 0.03, color: "#ca8a04", splash: 0, laser: false },
+      { id: "sniper", name: "DSR 50", papName: "Dead Specimen", damage: 280, magSize: 5, reserve: 40, fireRate: 34, reloadTime: 80, pellets: 1, burst: 1, spread: 0.005, color: "#0284c7", splash: 0, laser: false },
+      { id: "raygun", name: "Ray Gun", papName: "Porter's X2 Ray Gun", damage: 260, magSize: 20, reserve: 160, fireRate: 13, reloadTime: 70, pellets: 1, burst: 1, spread: 0.01, color: "#22c55e", splash: 2.5, laser: true },
+      { id: "mark2", name: "Ray Gun Mark II", papName: "Porter's Mark II", damage: 195, magSize: 21, reserve: 168, fireRate: 12, reloadTime: 68, pellets: 1, burst: 3, spread: 0.006, color: "#10b981", splash: 0, laser: true }
+    ];
+
+    let round = 1, points = 500, zombiesToSpawn = 6, zombiesAlive = 0, spawnTimer = 0, roundTimer = 0;
+    let bannerText = "WASD: Mover | Mouse/Flechas: Girar | E: Comprar/Abrir Puerta", bannerTimer = 260;
+    let recoil = 0, muzzleFlash = 0, nukeFlash = 0, equipAnim = 0;
+    let instaKillTimer = 0, doublePtsTimer = 0, burstQueue = 0, burstDelay = 0;
+
+    const player = {
+      x: 10.0, y: 6.5, dirX: 0, dirY: -1, planeX: 0.66, planeY: 0,
+      speed: 0.068, hp: 100, maxHp: 100, invuln: 0, grenades: 2,
+      perks: { jug: false, speed: false, double: false, stamin: false, deadshot: false },
+      weapons: [{ id: "pistol", name: "M1911", papName: "Mustang & Sally", damage: 42, magSize: 8, ammo: 8, reserve: 48, maxReserve: 48, fireRate: 13, reloadTime: 60, pellets: 1, burst: 1, spread: 0.02, color: "#64748b", splash: 0, laser: false, upgraded: false }],
+      slot: 0, cooldown: 0, reloading: 0
+    };
+    const curWep = () => player.weapons[player.slot];
+
+    const box = { state: "idle", timer: 0, weapon: null };
+    let zombies = [], drops = [], grenades = [], zBuffer = new Array(W);
+    const keys = {};
+    let mouseDown = false, lastMouseX = null, edgeTurn = 0;
+
+    function rotatePlayer(ang) {
+      const ox = player.dirX;
+      player.dirX = player.dirX * Math.cos(ang) - player.dirY * Math.sin(ang);
+      player.dirY = ox * Math.sin(ang) + player.dirY * Math.cos(ang);
+      const px = player.planeX;
+      player.planeX = player.planeX * Math.cos(ang) - player.planeY * Math.sin(ang);
+      player.planeY = px * Math.sin(ang) + player.planeY * Math.cos(ang);
+    }
+
+    window.addEventListener("keydown", (e) => {
+      const k = e.key.toLowerCase();
+      keys[k] = true;
+      if (gameOver && k === "enter") { location.reload(); return; }
+      if (gameOver) return;
+      if (k === "r") startReload();
+      if (k === "e") interact();
+      if (k === "g") throwGrenade();
+      if ((k === "q" || k === "1" || k === "2") && player.weapons.length > 1) {
+        player.slot = 1 - player.slot; player.reloading = 0; burstQueue = 0;
+        equipAnim = 24; banner(curWep().name);
+      }
+    });
+    window.addEventListener("keyup", (e) => (keys[e.key.toLowerCase()] = false));
+
+    canvas.addEventListener("mousedown", () => {
+      if (gameOver) return;
+      mouseDown = true;
+      if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
+        try { canvas.requestPointerLock(); } catch (err) {}
+      }
+    });
+    window.addEventListener("mouseup", () => (mouseDown = false));
+
+    window.addEventListener("mousemove", (e) => {
+      if (gameOver) return;
+      if (document.pointerLockElement === canvas) {
+        rotatePlayer(e.movementX * 0.0028); edgeTurn = 0;
+      } else {
+        if (lastMouseX !== null) rotatePlayer((e.clientX - lastMouseX) * 0.0055);
+        lastMouseX = e.clientX;
+        const m = window.innerWidth * 0.12;
+        edgeTurn = e.clientX < m ? -0.04 : (e.clientX > window.innerWidth - m ? 0.04 : 0);
+      }
+    });
+    window.addEventListener("mouseleave", () => { lastMouseX = null; edgeTurn = 0; });
+
+    function banner(t) { bannerText = t; bannerTimer = 95; }
+    function addPoints(base) { points += doublePtsTimer > 0 ? base * 2 : base; }
+
+    function startReload() {
+      const w = curWep();
+      if (player.reloading > 0 || w.ammo === w.magSize || w.reserve <= 0) return;
+      player.reloading = player.perks.speed ? Math.floor(w.reloadTime * 0.5) : w.reloadTime;
+    }
+
+    function throwGrenade() {
+      if (player.grenades <= 0) return banner("Sin granadas");
+      player.grenades--;
+      grenades.push({
+        x: player.x + player.dirX * 0.5, y: player.y + player.dirY * 0.5,
+        vx: player.dirX * 0.22, vy: player.dirY * 0.22, timer: 95
+      });
+      banner("¡Granada!");
+    }
+
+    function lookingTile() { return getTile(player.x + player.dirX * 1.6, player.y + player.dirY * 1.6); }
+    function interact() {
+      const t = lookingTile();
+      if (t === 8) {
+        if (points < 1000) return banner("Necesitas $1000 para abrir");
+        points -= 1000; setTile(9, 12, 0); setTile(10, 12, 0);
+        doorOpened = true; playSound("door"); banner("¡SALA SECRETA DESBLOQUEADA!"); return;
+      }
+      if (t === 2) {
+        if (box.state === "idle") {
+          if (points < 950) return banner("Necesitas $950");
+          points -= 950; box.state = "rolling"; box.timer = 110; playSound("buy");
+        } else if (box.state === "ready" && box.weapon) {
+          const g = { ...box.weapon, ammo: box.weapon.magSize, maxReserve: box.weapon.reserve, upgraded: false };
+          if (player.weapons.length < 2) { player.weapons.push(g); player.slot = 1; }
+          else player.weapons[player.slot] = g;
+          player.reloading = 0; burstQueue = 0; equipAnim = 32;
+          banner(¡Obtuviste ${g.name}!); playSound("buy");
+          box.state = "idle"; box.weapon = null;
+        }
+      } else if (t === 3) {
+        const w = curWep();
+        if (w.upgraded) return banner("¡Ya está mejorada!");
+        if (points < 5000) return banner("Necesitas $5000");
+        points -= 5000; w.upgraded = true; w.name = w.papName; w.damage = Math.floor(w.damage * 2.2);
+        w.magSize = Math.floor(w.magSize * 1.5); w.ammo = w.magSize;
+        w.maxReserve = Math.floor(w.maxReserve * 1.6); w.reserve = w.maxReserve; w.color = "#d946ef";
+        if (w.papName === "Mustang & Sally") { w.splash = 2.8; w.damage = 300; w.laser = true; }
+        equipAnim = 32; banner(¡${w.name}!); playSound("buy");
+      } else if (t === 4 && !player.perks.jug) {
+        if (points < 1000) return banner("Necesitas $1000");
+        points -= 1000; player.perks.jug = true; player.maxHp = 250; player.hp = 250; banner("¡Jugger-Nog!"); playSound("buy");
+      } else if (t === 5 && !player.perks.speed) {
+        if (points < 1500) return banner("Necesitas $1500");
+        points -= 1500; player.perks.speed = true; banner("¡Speed Cola!"); playSound("buy");
+      } else if (t === 6 && !player.perks.double) {
+        if (points < 2000) return banner("Necesitas $2000");
+        points -= 2000; player.perks.double = true; banner("¡Double Tap!"); playSound("buy");
+      } else if (t === 7 && !player.perks.stamin) {
+        if (points < 1500) return banner("Necesitas $1500");
+        points -= 1500; player.perks.stamin = true; banner("¡Stamin-Up!"); playSound("buy");
+      } else if (t === 9 && !player.perks.deadshot) {
+        if (points < 1500) return banner("Necesitas $1500");
+        points -= 1500; player.perks.deadshot = true; banner("¡Deadshot Daiquiri!"); playSound("buy");
+      }
+    }
+    function lineOfSight(x1, y1, x2, y2) {
+      const steps = Math.ceil(Math.hypot(x2 - x1, y2 - y1) * 4);
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        if (getTile(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t) > 0) return false;
+      }
+      return true;
+    }
+
+    const DROP_TYPES = ["ammo", "insta", "double", "nuke"];
+
+    function hitZombie(idx, dmg) {
+      const z = zombies[idx];
+      if (!z) return;
+      z.hp -= instaKillTimer > 0 ? 99999 : dmg;
+      z.hurt = 6; addPoints(10);
+      if (z.hp <= 0) {
+        if (Math.random() < 0.14) drops.push({ x: z.x, y: z.y, type: DROP_TYPES[Math.floor(Math.random() * DROP_TYPES.length)], life: 650 });
+        zombies.splice(idx, 1); zombiesAlive--; addPoints(90);
+      }
+    }
+
+    function fireSingleRound() {
+      const w = curWep();
+      if (w.ammo <= 0) { burstQueue = 0; return startReload(); }
+      w.ammo--; recoil = 14; muzzleFlash = 4; playSound(w.laser ? "laser" : "shoot");
+
+      let dmg = w.damage * (player.perks.double ? 1.8 : 1);
+      if (player.perks.deadshot) dmg *= 1.35;
+      const spreadMult = player.perks.deadshot ? 0.45 : 1;
+
+      const sorted = zombies.map((z, i) => ({ z, i, d: Math.hypot(z.x - player.x, z.y - player.y) })).sort((a, b) => a.d - b.d);
+
+      for (let p = 0; p < w.pellets; p++) {
+        const sp = (Math.random() - 0.5) * w.spread * spreadMult;
+        for (const it of sorted) {
+          const z = it.z, dx = z.x - player.x, dy = z.y - player.y;
+          const inv = 1.0 / (player.planeX * player.dirY - player.dirX * player.planeY);
+          const tx = inv * (player.dirY * dx - player.dirX * dy);
+          const ty = inv * (-player.planeY * dx + player.planeX * dy);
+          if (ty > 0.2) {
+            const sx = (W / 2) * (1 + tx / ty) + sp * W;
+            if (Math.abs(sx - W / 2) < Math.abs(H / ty) * 0.28 && lineOfSight(player.x, player.y, z.x, z.y)) {
+              if (w.splash > 0) {
+                playSound("boom");
+                for (let k = zombies.length - 1; k >= 0; k--) {
+                  if (Math.hypot(zombies[k].x - z.x, zombies[k].y - z.y) <= w.splash) hitZombie(k, dmg);
+                }
+              } else hitZombie(it.i, dmg);
+              break;
+            }
+          }
+        }
+      }
+      if (w.ammo === 0 && w.reserve > 0) { burstQueue = 0; startReload(); }
+    }
+
+    function shoot() {
+      const w = curWep();
+      if (player.cooldown > 0 || player.reloading > 0 || equipAnim > 10) return;
+      if (w.ammo <= 0) return startReload();
+      player.cooldown = player.perks.double ? Math.max(3, Math.floor(w.fireRate * 0.72)) : w.fireRate;
+      fireSingleRound();
+      if (w.burst > 1 && w.ammo > 0) { burstQueue = w.burst - 1; burstDelay = 3; }
+    }
+    function spawnZombie() {
+      const spawns = [{ x: 2.5, y: 2.5 }, { x: 17.5, y: 2.5 }, { x: 2.5, y: 10.0 }, { x: 17.5, y: 10.0 }];
+      if (doorOpened) spawns.push({ x: 2.5, y: 17.5 }, { x: 17.5, y: 17.5 });
+      const s = spawns[Math.floor(Math.random() * spawns.length)];
+      const hp = 85 + (round - 1) * 45;
+      zombies.push({
+        x: s.x + (Math.random() - 0.5) * 0.5, y: s.y + (Math.random() - 0.5) * 0.5,
+        hp, maxHp: hp, speed: Math.min(0.052, 0.02 + round * 0.0025), atk: 0, hurt: 0, step: Math.random() * 6
+      });
+      zombiesToSpawn--; zombiesAlive++;
+    }
+
+    function update() {
+      if (gameOver) return;
+      if (bannerTimer > 0) bannerTimer--;
+      if (recoil > 0) recoil *= 0.78;
+      if (muzzleFlash > 0) muzzleFlash--;
+      if (nukeFlash > 0) nukeFlash--;
+      if (equipAnim > 0) equipAnim--;
+      if (instaKillTimer > 0) instaKillTimer--;
+      if (doublePtsTimer > 0) doublePtsTimer--;
+
+      if (burstQueue > 0 && --burstDelay <= 0) { fireSingleRound(); burstQueue--; burstDelay = 3; }
+
+      if (box.state === "rolling") {
+        if (--box.timer % 8 === 0) box.weapon = WEAPONS[Math.floor(Math.random() * WEAPONS.length)];
+        if (box.timer <= 0) { box.state = "ready"; box.timer = 360; }
+      } else if (box.state === "ready" && --box.timer <= 0) { box.state = "idle"; box.weapon = null; }
+
+      if (keys["arrowleft"]) rotatePlayer(-0.048);
+      if (keys["arrowright"]) rotatePlayer(0.048);
+      if (edgeTurn !== 0) rotatePlayer(edgeTurn);
+
+      const spd = player.perks.stamin ? player.speed * 1.28 : player.speed;
+      let mx = 0, my = 0;
+      if (keys["w"]) { mx += player.dirX; my += player.dirY; }
+      if (keys["s"]) { mx -= player.dirX; my -= player.dirY; }
+      if (keys["d"]) { mx += player.planeX; my += player.planeY; }
+      if (keys["a"]) { mx -= player.planeX; my -= player.planeY; }
+
+      if (mx !== 0 || my !== 0) {
+        const len = Math.hypot(mx, my);
+        mx = (mx / len) * spd; my = (my / len) * spd;
+        const pad = 0.28;
+        if (getTile(player.x + mx + Math.sign(mx) * pad, player.y) === 0) player.x += mx;
+        if (getTile(player.x, player.y + my + Math.sign(my) * pad) === 0) player.y += my;
+      }
+
+      if (player.cooldown > 0) player.cooldown--;
+      if (player.invuln > 0) player.invuln--;
+      if (player.reloading > 0 && --player.reloading === 0) {
+        const w = curWep();
+        const load = Math.min(w.magSize - w.ammo, w.reserve);
+        w.ammo += load; w.reserve -= load;
+      }
+      if (mouseDown || keys[" "]) shoot();
+      if (player.hp < player.maxHp && player.invuln === 0 && Math.random() < 0.08) player.hp++;
+
+      for (let i = grenades.length - 1; i >= 0; i--) {
+        const g = grenades[i];
+        if (getTile(g.x + g.vx, g.y) === 0) g.x += g.vx; else g.vx *= -0.5;
+        if (getTile(g.x, g.y + g.vy) === 0) g.y += g.vy; else g.vy *= -0.5;
+        g.vx *= 0.94; g.vy *= 0.94;
+        if (--g.timer <= 0) {
+          playSound("boom"); nukeFlash = 8;
+          for (let k = zombies.length - 1; k >= 0; k--) {
+            if (Math.hypot(zombies[k].x - g.x, zombies[k].y - g.y) <= 3.2) hitZombie(k, 450);
+          }
+          grenades.splice(i, 1);
+        }
+      }
+
+      if (zombiesToSpawn > 0) {
+        if (--spawnTimer <= 0) { spawnZombie(); spawnTimer = Math.max(25, 95 - round * 5); }
+      } else if (zombiesAlive === 0 && ++roundTimer > 130) {
+        round++; roundTimer = 0; zombiesToSpawn = 5 + round * 3;
+        player.grenades = Math.min(4, player.grenades + 2);
+        banner(¡RONDA ${round}!); playSound("round");
+      }
+
+      for (const z of zombies) {
+        if (z.hurt > 0) z.hurt--;
+        z.step += 0.14;
+        const dx = player.x - z.x, dy = player.y - z.y, dist = Math.hypot(dx, dy);
+        if (dist > 0.7) {
+          const vx = (dx / dist) * z.speed, vy = (dy / dist) * z.speed;
+          if (getTile(z.x + vx * 4, z.y) === 0) z.x += vx;
+          if (getTile(z.x, z.y + vy * 4) === 0) z.y += vy;
+        } else if (z.atk === 0 && player.invuln === 0) {
+          player.hp -= 45; player.invuln = 45; z.atk = 55;
+          if (player.hp <= 0) { player.hp = 0; gameOver = true; }
+        }
+        if (z.atk > 0) z.atk--;
+      }
+
+      for (let i = drops.length - 1; i >= 0; i--) {
+        const d = drops[i];
+        if (Math.hypot(player.x - d.x, player.y - d.y) < 0.85) {
+          playSound("buy");
+          if (d.type === "ammo") {
+            for (const w of player.weapons) { w.ammo = w.magSize; w.reserve = w.maxReserve; }
+            player.reloading = 0; banner("¡MAX AMMO!");
+          } else if (d.type === "insta") { instaKillTimer = 1200; banner("¡INSTA-KILL! (20s)"); }
+          else if (d.type === "double") { doublePtsTimer = 1200; banner("¡DOUBLE POINTS x2! (20s)"); }
+          else if (d.type === "nuke") {
+            playSound("boom"); nukeFlash = 18; zombiesAlive -= zombies.length; zombies = [];
+            addPoints(400); banner("¡KABOOM! +$400");
+          }
+          drops.splice(i, 1);
+        } else if (--d.life <= 0) drops.splice(i, 1);
+      }
+    }
+    function drawFirstPersonWeapon(w) {
+      ctx.save();
+      const p = equipAnim / 32;
+      const dropY = Math.sin(p * Math.PI) * -90 + p * 180;
+      const spin = Math.sin(p * Math.PI * 2) * 0.35;
+
+      ctx.translate(W * 0.68, H * 0.78 + recoil + dropY);
+      ctx.rotate(spin);
+
+      if (equipAnim > 12) {
+        ctx.fillStyle = "rgba(56, 189, 248, 0.25)";
+        ctx.beginPath(); ctx.arc(0, -40, 85, 0, Math.PI * 2); ctx.fill();
+      }
+      if (muzzleFlash > 0) {
+        ctx.fillStyle = w.laser ? "rgba(74, 222, 128, 0.65)" : "rgba(253, 224, 71, 0.6)";
+        ctx.beginPath(); ctx.arc(-10, -135, 42, 0, Math.PI * 2); ctx.fill();
+      }
+
+      const mainCol = w.upgraded ? "#c026d3" : w.color;
+      if (w.id === "raygun" || w.id === "mark2") {
+        ctx.fillStyle = mainCol; ctx.fillRect(-26, -120, 52, 170);
+        ctx.fillStyle = "#1e293b"; ctx.fillRect(-34, -85, 68, 22); ctx.fillRect(-34, -50, 68, 22);
+        ctx.fillStyle = w.upgraded ? "#f0abfc" : "#4ade80"; ctx.fillRect(-12, -110, 24, 90);
+        if (w.id === "mark2") { ctx.fillStyle = "#0f172a"; ctx.fillRect(-8, -145, 16, 30); }
+      } else if (w.id === "shotgun") {
+        ctx.fillStyle = "#334155"; ctx.fillRect(-18, -155, 36, 195);
+        ctx.fillStyle = w.upgraded ? "#a21caf" : "#92400e"; ctx.fillRect(-24, -95, 48, 85);
+      } else if (w.id === "sniper") {
+        ctx.fillStyle = mainCol; ctx.fillRect(-20, -170, 40, 210);
+        ctx.fillStyle = "#0f172a"; ctx.fillRect(-14, -105, 28, 70);
+        ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(0, -105, 11, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = mainCol; ctx.fillRect(-28, -125, 56, 175);
+        ctx.fillStyle = "#0f172a"; ctx.fillRect(-14, -145, 28, 40);
+        ctx.fillStyle = w.upgraded ? "#f5d0fe" : "#cbd5e1"; ctx.fillRect(-6, -135, 12, 85);
+      }
+      ctx.restore();
+    }
+
+    function drawStationDetail(x, ds, lh, hit, wallX, sh) {
+      const u = wallX - Math.floor(wallX);
+      if (u < 0.1 || u > 0.9) return;
+      if (hit === 8) {
+        ctx.fillStyle = rgba(250, 204, 21, ${sh});
+        if (Math.floor(u * 10) % 2 === 0) ctx.fillRect(x, ds + lh * 0.45, 2, lh * 0.1);
+      } else if (hit === 2) {
+        ctx.fillStyle = rgba(251, 191, 36, ${sh});
+        ctx.fillRect(x, ds + lh * 0.42, 2, lh * 0.08);
+        if (u > 0.44 && u < 0.56) ctx.fillRect(x, ds + lh * 0.2, 2, lh * 0.55);
+      } else if (hit === 3) {
+        ctx.fillStyle = rgba(232, 121, 249, ${sh});
+        ctx.fillRect(x, ds + lh * 0.25, 2, lh * 0.45);
+        ctx.fillStyle = rgba(56, 189, 248, ${sh});
+        ctx.fillRect(x, ds + lh * 0.42, 2, lh * 0.12);
+      } else if (hit >= 4) {
+        ctx.fillStyle = rgba(255, 255, 255, ${sh * 0.85});
+        ctx.fillRect(x, ds + lh * 0.14, 2, lh * 0.36);
+        ctx.fillStyle = rgba(15, 23, 42, ${sh});
+        ctx.fillRect(x, ds + lh * 0.62, 2, lh * 0.2);
+      }
+    }
+    function draw() {
+      ctx.fillStyle = "#080a0f"; ctx.fillRect(0, 0, W, H / 2);
+      ctx.fillStyle = "#161920"; ctx.fillRect(0, H / 2, W, H / 2);
+
+      for (let x = 0; x < W; x += 2) {
+        const camX = (2 * x) / W - 1;
+        const rdx = player.dirX + player.planeX * camX, rdy = player.dirY + player.planeY * camX;
+        let mx = Math.floor(player.x), my = Math.floor(player.y);
+        const ddx = Math.abs(1 / (rdx || 0.0001)), ddy = Math.abs(1 / (rdy || 0.0001));
+        let sx, sy, sdx, sdy;
+
+        if (rdx < 0) { sx = -1; sdx = (player.x - mx) * ddx; } else { sx = 1; sdx = (mx + 1.0 - player.x) * ddx; }
+        if (rdy < 0) { sy = -1; sdy = (player.y - my) * ddy; } else { sy = 1; sdy = (my + 1.0 - player.y) * ddy; }
+
+        let hit = 0, side = 0;
+        while (hit === 0) {
+          if (sdx < sdy) { sdx += ddx; mx += sx; side = 0; } else { sdy += ddy; my += sy; side = 1; }
+          hit = getTile(mx, my);
+        }
+
+        const dist = side === 0 ? sdx - ddx : sdy - ddy;
+        zBuffer[x] = dist; zBuffer[x + 1] = dist;
+        const lh = Math.floor(H / (dist || 0.01));
+        const ds = Math.max(0, -lh / 2 + H / 2), de = Math.min(H, lh / 2 + H / 2);
+
+        const c = wallRGB(hit);
+        const sh = Math.max(0.2, (side === 1 ? 0.74 : 1.0) - dist * 0.036);
+        ctx.fillStyle = rgb(${Math.floor(c.r * sh)},${Math.floor(c.g * sh)},${Math.floor(c.b * sh)});
+        ctx.fillRect(x, ds, 2, de - ds);
+
+        if (hit >= 2) {
+          const wallX = side === 0 ? player.y + dist * rdy : player.x + dist * rdx;
+          drawStationDetail(x, ds, lh, hit, wallX, sh);
+        }
+      }
+
+      const sprites = [
+        ...zombies.map(z => ({ t: "z", o: z, d: (player.x - z.x) * 2 + (player.y - z.y) * 2 })),
+        ...drops.map(d => ({ t: "d", o: d, d: (player.x - d.x) * 2 + (player.y - d.y) * 2 })),
+        ...grenades.map(g => ({ t: "g", o: g, d: (player.x - g.x) * 2 + (player.y - g.y) * 2 }))
+      ].sort((a, b) => b.d - a.d);
+
+      const inv = 1.0 / (player.planeX * player.dirY - player.dirX * player.planeY);
+      for (const sp of sprites) {
+        const dx = sp.o.x - player.x, dy = sp.o.y - player.y;
+        const tx = inv * (player.dirY * dx - player.dirX * dy);
+        const ty = inv * (-player.planeY * dx + player.planeX * dy);
+        if (ty <= 0.15) continue;
+
+        const sx = Math.floor((W / 2) * (1 + tx / ty));
+        const sh = Math.abs(Math.floor(H / ty)), sw = Math.floor(sh * 0.48), top = Math.floor(H / 2 - sh / 2);
+
+        if (sx > 0 && sx < W && ty < zBuffer[sx]) {
+          if (sp.t === "z") {
+            const z = sp.o, bob = Math.sin(z.step) * sh * 0.02;
+            ctx.fillStyle = z.hurt > 0 ? "#dc2626" : "#1e293b";
+            ctx.fillRect(sx - sw * 0.34, top + sh * 0.62 + bob, sw * 0.28, sh * 0.36);
+            ctx.fillRect(sx + sw * 0.06, top + sh * 0.62 - bob, sw * 0.28, sh * 0.36);
+            ctx.fillStyle = z.hurt > 0 ? "#ef4444" : "#3f6212";
+            ctx.fillRect(sx - sw * 0.42, top + sh * 0.26 + bob, sw * 0.84, sh * 0.38);
+            ctx.fillStyle = z.hurt > 0 ? "#fca5a5" : "#4d7c0f";
+            ctx.fillRect(sx - sw * 0.58, top + sh * 0.3 + bob, sw * 0.18, sh * 0.26);
+            ctx.fillRect(sx + sw * 0.4, top + sh * 0.3 - bob, sw * 0.18, sh * 0.26);
+            ctx.fillRect(sx - sw * 0.26, top + sh * 0.04 + bob, sw * 0.52, sh * 0.22);
+            ctx.fillStyle = instaKillTimer > 0 ? "#ef4444" : "#facc15";
+            ctx.fillRect(sx - sw * 0.15, top + sh * 0.11 + bob, sw * 0.09, sh * 0.04);
+            ctx.fillRect(sx + sw * 0.06, top + sh * 0.11 + bob, sw * 0.09, sh * 0.04);
+          } else if (sp.t === "d") {
+            const colors = { ammo: "#22c55e", insta: "#facc15", double: "#38bdf8", nuke: "#ef4444" };
+            const labels = { ammo: "AMMO", insta: "INSTA", double: "X2", nuke: "NUKE" };
+            ctx.fillStyle = colors[sp.o.type];
+            ctx.beginPath(); ctx.arc(sx, top + sh * 0.72, Math.max(8, sw * 0.32), 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#000"; ctx.font = "bold 10px Arial"; ctx.textAlign = "center";
+            ctx.fillText(labels[sp.o.type], sx, top + sh * 0.73); ctx.textAlign = "left";
+          } else {
+            ctx.fillStyle = "#4d7c0f";
+            ctx.beginPath(); ctx.arc(sx, top + sh * 0.85, Math.max(4, sw * 0.14), 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+
+      if (nukeFlash > 0) {
+        ctx.fillStyle = rgba(255, 255, 255, ${nukeFlash / 20});
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      const w = curWep();
+      drawFirstPersonWeapon(w);
+
+      ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(W / 2 - 8, H / 2); ctx.lineTo(W / 2 + 8, H / 2);
+      ctx.moveTo(W / 2, H / 2 - 8); ctx.lineTo(W / 2, H / 2 + 8); ctx.stroke();
+
+      const t = lookingTile();
+      let prompt = "";
+      if (t === 8) prompt = "Presiona [E] Abrir Puerta Sala Secreta ($1000)";
+      else if (t === 2) {
+        if (box.state === "idle") prompt = "Presiona [E] Caja Misteriosa ($950)";
+        if (box.state === "rolling") prompt = Girando... ${box.weapon ? box.weapon.name : ""};
+        if (box.state === "ready") prompt = Presiona [E] Tomar ${box.weapon.name};
+      } else if (t === 3) prompt = "Presiona [E] Pack-a-Punch ($5000)";
+      else if (t === 4 && !player.perks.jug) prompt = "Presiona [E] Jugger-Nog ($1000)";
+      else if (t === 5 && !player.perks.speed) prompt = "Presiona [E] Speed Cola ($1500)";
+      else if (t === 6 && !player.perks.double) prompt = "Presiona [E] Double Tap ($2000)";
+      else if (t === 7 && !player.perks.stamin) prompt = "Presiona [E] Stamin-Up ($1500)";
+      else if (t === 9 && !player.perks.deadshot) prompt = "Presiona [E] Deadshot Daiquiri ($1500)";
+
+      if (prompt) { ctx.fillStyle = "#fff"; ctx.font = "bold 18px Arial"; ctx.textAlign = "center"; ctx.fillText(prompt, W / 2, H * 0.62); }
+      if (bannerTimer > 0) { ctx.fillStyle = "#fde047"; ctx.font = "bold 20px Arial"; ctx.textAlign = "center"; ctx.fillText(bannerText, W / 2, H * 0.22); }
+      ctx.textAlign = "left";
+
+      ctx.fillStyle = "#dc2626"; ctx.font = "bold 52px Georgia, serif"; ctx.fillText(${round}, 24, H - 20);
+      ctx.fillStyle = doublePtsTimer > 0 ? "#38bdf8" : "#facc15"; ctx.font = "bold 26px Arial"; ctx.fillText($${points}, 95, H - 28);
+
+      ctx.fillStyle = "#27272a"; ctx.fillRect(20, 20, 180, 16);
+      ctx.fillStyle = player.hp > 40 ? "#22c55e" : "#ef4444"; ctx.fillRect(20, 20, (player.hp / player.maxHp) * 180, 16);
+
+      const activePerks = [
+        player.perks.jug && { l: "J", c: "#dc2626" }, player.perks.speed && { l: "S", c: "#16a34a" },
+        player.perks.double && { l: "D", c: "#d97706" }, player.perks.stamin && { l: "U", c: "#ca8a04" },
+        player.perks.deadshot && { l: "X", c: "#be185d" }
+      ].filter(Boolean);
+      activePerks.forEach((p, idx) => {
+        ctx.fillStyle = p.c; ctx.fillRect(20 + idx * 30, 44, 24, 24);
+        ctx.fillStyle = "#fff"; ctx.font = "bold 14px Arial"; ctx.fillText(p.l, 27 + idx * 30, 61);
+      });
+
+      let dropY = 82;
+      if (instaKillTimer > 0) { ctx.fillStyle = "#facc15"; ctx.font = "bold 14px Arial"; ctx.fillText(INSTA-KILL: ${Math.ceil(instaKillTimer / 60)}s, 20, dropY); dropY += 20; }
+      if (doublePtsTimer > 0) { ctx.fillStyle = "#38bdf8"; ctx.font = "bold 14px Arial"; ctx.fillText(DOUBLE POINTS: ${Math.ceil(doublePtsTimer / 60)}s, 20, dropY); }
+
+      const mmSize = 120, mmX = W - mmSize - 18, mmY = 18, scale = mmSize / SIZE;
+      ctx.fillStyle = "rgba(10, 12, 18, 0.8)"; ctx.fillRect(mmX, mmY, mmSize, mmSize);
+      ctx.strokeStyle = "#475569"; ctx.strokeRect(mmX, mmY, mmSize, mmSize);
+      for (let y = 0; y < SIZE; y++) {
+        for (let x = 0; x < SIZE; x++) {
+          const v = getTile(x, y);
+          if (v > 0) {
+            const c = wallRGB(v);
+            ctx.fillStyle = rgb(${c.r},${c.g},${c.b});
+            ctx.fillRect(mmX + x * scale, mmY + y * scale, scale, scale);
+          }
+        }
+      }
+      ctx.fillStyle = "#ef4444";
+      for (const z of zombies) ctx.fillRect(mmX + z.x * scale - 2, mmY + z.y * scale - 2, 4, 4);
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath(); ctx.arc(mmX + player.x * scale, mmY + player.y * scale, 3, 0, Math.PI * 2); ctx.fill();
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = w.upgraded ? "#e879f9" : "#fff"; ctx.font = "bold 18px Arial";
+      ctx.fillText([${player.slot + 1}/${player.weapons.length}] ${w.name}, W - 24, H - 48);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 26px Arial";
+      ctx.fillText(player.reloading > 0 ? "RECARGANDO..." : ${w.ammo} / ${w.reserve}, W - 24, H - 18);
+      ctx.fillStyle = "#a3e635"; ctx.font = "bold 14px Arial";
+      ctx.fillText(Granadas [G]: ${player.grenades}, W - 24, H - 72);
+      ctx.textAlign = "left";
+
+      if (gameOver) {
+        ctx.fillStyle = "rgba(0,0,0,0.82)"; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#dc2626"; ctx.font = "bold 50px Georgia, serif"; ctx.textAlign = "center";
+        ctx.fillText("HAS MUERTO", W / 2, H / 2 - 20);
+        ctx.fillStyle = "#fff"; ctx.font = "22px Arial";
+        ctx.fillText(Ronda ${round} | Puntos: $${points} — Presiona ENTER para reiniciar, W / 2, H / 2 + 25);
+        ctx.textAlign = "left";
+      }
+    }
+
+    function loop() { update(); draw(); requestAnimationFrame(loop); }
+    loop();
+  </script>
+</body>
+</html>
