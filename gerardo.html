@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Geometry Dash Mini</title>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Gerardo Diaz</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#0b0e1a;color:white;font-family:Arial;text-align:center;overflow:hidden}
@@ -167,7 +167,7 @@ cv.addEventListener('pointerleave',pressUp);
 function morir(){
   if(dead) return; dead=true; playing=false;
   for(let i=0;i<30;i++) particles.push({x:player.x,y:player.y,vx:(Math.random()-.5)*8,vy:(Math.random()-.5)*8,life:30,color:save.color});
-  document.getElementById('msg').textContent='💥 ¡Chocaste! Toca Reiniciar';
+  document.getElementById('msg').textContent='💥 ¡Chocaste!  Reinicia XD';
   document.getElementById('msg').style.color='#ff5252';
   setTimeout(()=>{if(!won) empezarNivel();},900);
 }
