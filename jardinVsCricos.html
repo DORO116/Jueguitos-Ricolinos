@@ -1,1462 +1,239 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Jardín vs. Cricos</title>
-
+<title>Jardín vs. Cricos — Edición 2.0</title>
 <style>
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    padding: 20px;
-    background: #17251b;
-    color: white;
-    font-family: Arial, sans-serif;
-    text-align: center;
-}
-
-h1 {
-    color: #a9ed79;
-    margin-bottom: 12px;
-}
-
-#game {
-    width: 900px;
-    max-width: 100%;
-    margin: auto;
-    position: relative;
-}
-
-#topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
-    padding: 10px;
-    background: #344e32;
-    border: 3px solid #20351f;
-    border-radius: 10px 10px 0 0;
-}
-
-#sunCounter, #levelInfo {
-    font-weight: bold;
-    font-size: 17px;
-}
-
-#levelPanel {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    min-width: 145px;
-}
-
-#progressTrack {
-    width: 130px;
-    height: 12px;
-    background: #263b23;
-    border: 2px solid #20351f;
-    border-radius: 10px;
-    overflow: hidden;
-}
-
-#progressFill {
-    width: 0%;
-    height: 100%;
-    background: #f3df78;
-    border-radius: 10px;
-    transition: width 0.2s ease;
-}
-
-#plantCards {
-    display: flex;
-    gap: 5px;
-    flex-wrap: wrap;
-    justify-content: center;
-}
-
-.plant-card {
-    position: relative;
-    width: 68px;
-    height: 76px;
-    background: #d9c88c;
-    border: 3px solid #79683c;
-    border-radius: 7px;
-    color: #222;
-    cursor: pointer;
-    padding: 3px;
-    overflow: hidden;
-}
-
-.plant-card.selected {
-    border-color: #fff;
-    background: #a9e78c;
-}
-
-.plant-card.disabled {
-    filter: brightness(.55);
-}
-
-.plant-card .emoji {
-    display: block;
-    font-size: 29px;
-}
-
-.plant-card .cost {
-    font-size: 12px;
-    font-weight: bold;
-}
-
-.cooldown {
-    position: absolute;
-    inset: 0;
-    background: rgba(0,0,0,.55);
-    transform-origin: bottom;
-    pointer-events: none;
-}
-
-#shovel {
-    width: 68px;
-    height: 76px;
-    border: 3px solid #79683c;
-    border-radius: 7px;
-    background: #b6a477;
-    font-size: 29px;
-    cursor: pointer;
-}
-
-#shovel.selected {
-    border-color: white;
-    background: #a9e78c;
-}
-
-#almanacButton {
-    min-height: 76px;
-    padding: 6px 10px;
-    border: 3px solid #79683c;
-    border-radius: 7px;
-    background: #d9c88c;
-    color: #222;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-.almanac-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
-    gap: 9px;
-    max-height: 55vh;
-    overflow-y: auto;
-    text-align: left;
-}
-
-.almanac-entry {
-    background: #f5e9bd;
-    border: 2px solid #a28b50;
-    border-radius: 8px;
-    padding: 9px;
-    font-size: 13px;
-}
-
-.almanac-entry .plant-emoji {
-    font-size: 27px;
-    display: block;
-    text-align: center;
-}
-
-.almanac-entry strong {
-    display: block;
-    text-align: center;
-    margin: 3px 0 5px;
-}
-
-.almanac-entry.locked {
-    opacity: .65;
-}
-
-canvas {
-    display: block;
-    width: 100%;
-    height: auto;
-    background: #77bd51;
-    border: 3px solid #20351f;
-    cursor: crosshair;
-}
-
-#overlay {
-    position: absolute;
-    inset: 0;
-    top: 100px;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    background: rgba(0,0,0,.72);
-    z-index: 10;
-}
-
-#overlay.show {
-    display: flex;
-}
-
-#overlayBox {
-    background: #e7d69b;
-    color: #26351d;
-    border: 5px solid #66532d;
-    border-radius: 14px;
-    padding: 25px;
-    width: 80%;
-    max-width: 440px;
-}
-
-#overlayBox h2 {
-    margin-top: 0;
-    font-size: 27px;
-}
-
-#overlayBox p {
-    line-height: 1.5;
-}
-
-#overlayBox button {
-    display: block;
-    width: 100%;
-    margin-top: 12px;
-    padding: 12px;
-    border: 0;
-    border-radius: 8px;
-    background: #4b923d;
-    color: white;
-    font-weight: bold;
-    font-size: 16px;
-    cursor: pointer;
-}
-
-#overlayBox button:hover {
-    background: #36732d;
-}
-
-#help {
-    color: #d5e7ce;
-    font-size: 13px;
-    margin-top: 10px;
-}
+:root{--leaf:#78c850;--deep:#183c29;--gold:#ffd45c;--panel:#f4e8bd;--ink:#26351d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#426b3d,#14291d 72%);color:#fff;font-family:Trebuchet MS,Arial,sans-serif;text-align:center;min-height:100vh;padding:18px}
+h1{margin:5px 0 4px;color:#c8f28c;text-shadow:0 3px 0 #254b2c,0 5px 12px #000;font-size:clamp(25px,4vw,38px)}
+.subtitle{color:#d5edc8;margin:0 0 14px}
+#app{max-width:1100px;margin:auto;background:#24432b;border:5px solid #142b1b;border-radius:18px;box-shadow:0 18px 50px #0009;overflow:hidden}
+#topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 14px;background:linear-gradient(#527c3c,#345a32);border-bottom:4px solid #1b3b24}
+.stat{font-weight:bold;background:#203d29;padding:8px 12px;border-radius:12px;box-shadow:inset 0 2px 5px #0005}
+#seedBank{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;flex:1}
+.seed{position:relative;width:67px;min-height:74px;border:3px solid #8d7444;border-radius:9px;background:linear-gradient(145deg,#f7e7aa,#cdbb7b);color:#332b18;cursor:pointer;padding:3px;box-shadow:0 3px 0 #6b5734;transition:.12s;overflow:hidden}
+.seed:hover{transform:translateY(-3px)}.seed.selected{border-color:#fff;background:linear-gradient(145deg,#d7ff9a,#7fbd59);box-shadow:0 0 0 2px #eaffbc,0 3px 0 #41642f}
+.seed.locked{filter:grayscale(1);opacity:.45}.seed .ico{font-size:27px;display:block}.seed small{font-weight:bold;font-size:11px}.seed .shade{position:absolute;inset:0;background:#1717179c;transform-origin:bottom;pointer-events:none}
+button{font:inherit;font-weight:bold;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;color:#fff;background:linear-gradient(#75bd51,#3f853a);box-shadow:0 4px 0 #24532b;transition:.12s}
+button:hover{filter:brightness(1.12);transform:translateY(-1px)}button:active{transform:translateY(2px);box-shadow:0 1px 0 #24532b}
+button.secondary{background:linear-gradient(#879b8a,#536d59);box-shadow:0 4px 0 #33473a}
+button.gold{background:linear-gradient(#ffe17b,#d49a30);box-shadow:0 4px 0 #8d6220;color:#38280d}
+#gameArea{position:relative;padding:0 12px 12px}
+canvas{width:100%;height:auto;display:block;border:4px solid #18371f;border-radius:8px;background:#83c75b;cursor:crosshair;box-shadow:inset 0 0 25px #0003}
+#overlay{position:absolute;inset:0 12px 12px;display:none;align-items:center;justify-content:center;background:#09170dd9;z-index:5;padding:14px}
+#overlay.show{display:flex}
+#panel{width:min(850px,98%);max-height:96%;overflow:auto;background:linear-gradient(145deg,#fff1c9,#dfcc91);color:var(--ink);border:6px solid #765b31;border-radius:18px;padding:20px;box-shadow:0 12px 35px #0009}
+#panel h2{font-size:clamp(22px,4vw,32px);margin:2px 0 10px;color:#345c2b;text-shadow:0 1px #fff}
+#panel p{line-height:1.45}.menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0}
+.tile{background:#fff8dc;border:2px solid #b49b5d;border-radius:12px;padding:12px;color:#33452a}
+.tile h3{margin:3px 0 6px}.world{font-size:44px}
+.levels{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:12px auto;max-width:550px}
+.level{padding:12px 3px;background:#8eae70;color:#19391f;border:2px solid #527b42}.level:disabled{filter:grayscale(1);opacity:.4}
+#seedPick{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:7px;text-align:left;max-height:40vh;overflow:auto;padding:5px}
+.pick{background:#fff6d6;border:2px solid #b69b5a;border-radius:10px;padding:8px;color:#2e3a20;cursor:pointer}
+.pick.chosen{background:#d9f4ae;border-color:#3b8b38;box-shadow:0 0 0 2px #75b95c}
+.pick .ico{font-size:27px}
+#selectedSeeds{min-height:55px;padding:8px;background:#e7d6a3;border-radius:10px;margin:8px 0}
+#toast{position:fixed;right:18px;top:18px;z-index:20;display:none;width:min(340px,90vw);background:linear-gradient(120deg,#303d37,#17251f);border:2px solid #d5bd70;border-left:8px solid #8bc34a;border-radius:12px;padding:12px;text-align:left;box-shadow:0 8px 25px #0009;animation:pop .35s ease}
+#toast strong{display:block;color:#ffe28a;font-size:15px}#toast span{color:#e9f3df;font-size:13px}
+@keyframes pop{from{transform:translateX(120%);opacity:0}to{transform:translateX(0);opacity:1}}
+#bottom{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;padding:0 12px 14px}
+#hint{font-size:12px;color:#d3e6c9;padding:0 10px 12px}
+.badge{display:inline-block;padding:5px 9px;border-radius:99px;background:#e4d29b;border:1px solid #a98d4e;margin:3px;font-size:12px}
+.entry-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;text-align:left}
+.entry{background:#fff7dc;border:2px solid #b8a16b;border-radius:10px;padding:9px;color:#33452a}.entry.locked{filter:grayscale(1);opacity:.65}.entry .big{font-size:30px;display:block;text-align:center}
+@media(max-width:650px){body{padding:4px}#gameArea{padding:0 4px 6px}#overlay{inset:0 4px 6px}.seed{width:55px;min-height:65px}.seed .ico{font-size:22px}#topbar{justify-content:center}}
 </style>
 </head>
-
 <body>
-
-<h1>🌻 Jardín vs. Cricos 🧟 REMASTERED</h1>
-
-<div id="game">
-
-    <div id="topbar">
-        <div id="sunCounter">☀️ 150</div>
-        <div id="plantCards"></div>
-        <button id="shovel" title="Pala">🪓</button>
-        <button id="almanacButton" title="Consultar el almanaque">📖<br>Almanaque</button>
-        <div id="levelPanel">
-            <div id="levelInfo">Nivel 1</div>
-            <div id="progressTrack">
-                <div id="progressFill"></div>
-            </div>
-        </div>
-    </div>
-
-    <canvas id="canvas" width="900" height="500"></canvas>
-
-    <div id="overlay">
-        <div id="overlayBox"></div>
-    </div>
-
+<h1>🌻 Jardín vs. Cricos 🧟</h1><p class="subtitle">Edición 2.0 · ¡Defiende tu jardín!</p>
+<div id="app">
+ <div id="topbar">
+  <div class="stat" id="sunCounter">☀️ 150</div>
+  <div id="seedBank"></div>
+  <div class="stat" id="stageInfo">Menú</div>
+  <button class="secondary" id="pauseBtn" onclick="pauseGame()">Ⅱ</button>
+ </div>
+ <div id="gameArea">
+  <canvas id="board" width="900" height="500"></canvas>
+  <div id="overlay"><div id="panel"></div></div>
+ </div>
+ <div id="bottom">
+  <button class="secondary" onclick="openAlmanac()">📖 Almanaque</button>
+  <button class="secondary" onclick="openAchievements()">🏆 Logros</button>
+  <button class="secondary" onclick="openOptions()">⚙️ Opciones</button>
+  <button class="secondary" onclick="goMenu()">⌂ Menú</button>
+ </div>
+ <div id="hint">Selecciona una semilla y colócala en el césped. Recoge los soles para plantar. La pala elimina plantas.</div>
 </div>
-
+<div id="toast"><strong id="toastTitle">¡Logro desbloqueado!</strong><span id="toastText"></span></div>
 <script>
-const canvas = document.getElementById("canvas");
-const ctx = canvas.getContext("2d");
-
-const CELL_W = 90;
-const CELL_H = 100;
-const ROWS = 5;
-const COLS = 9;
-const OFFSET = 90;
-
-let state = "MENU";
-let sun = 150;
-let level = 1;
-let frame = 0;
-let tool = null;
-
-let plants = [];
-let zombies = [];
-let bullets = [];
-let suns = [];
-let mowers = [];
-let fx = [];
-
-let spawned = 0;
-let killed = 0;
-
-let infiniteMode = false;
-let infiniteWave = 1;
-let campaignCompleted = false;
-
-const PLANTS = {
-    sunflower: {
-        name: "Girasol",
-        cost: 50,
-        hp: 100,
-        emoji: "🌻",
-        cd: 300
-    },
-
-    peashooter: {
-        name: "Lanzaguisantes",
-        cost: 100,
-        hp: 120,
-        emoji: "🌱",
-        cd: 300
-    },
-
-    wallnut: {
-        name: "Nuez",
-        cost: 50,
-        hp: 600,
-        emoji: "🥜",
-        cd: 600
-    },
-
-    snowpea: {
-        name: "Hielaguisantes",
-        cost: 175,
-        hp: 120,
-        emoji: "❄️",
-        cd: 400
-    },
-
-    cherrybomb: {
-        name: "Cereza",
-        cost: 150,
-        hp: 50,
-        emoji: "🍒",
-        cd: 900
-    },
-
-    potatoMine: {
-        name: "Patatapum",
-        cost: 25,
-        hp: 100,
-        emoji: "🥔",
-        cd: 600,
-        description: "Se prepara bajo tierra y explota cuando un crico se acerca."
-    },
-
-    puffshroom: {
-        name: "Seta desesporada",
-        cost: 0,
-        hp: 90,
-        emoji: "🍄",
-        cd: 150,
-        description: "Planta gratuita. Lanza esporas a corta distancia para defender su fila."
-    },
-
-    shadowPeashooter: {
-        name: "Lanzaguisantes sombrío",
-        cost: 150,
-        hp: 130,
-        emoji: "🌑",
-        cd: 450,
-        locked: true,
-        description: "Se desbloquea al completar los cinco niveles principales. Sus disparos atraviesan a todos los cricos de su fila."
-    }
+const $=id=>document.getElementById(id),canvas=$('board'),ctx=canvas.getContext('2d');
+const W=900,H=500,OX=90,CW=90,CH=100,ROWS=5,COLS=9,SEED_LIMIT=6;
+const PLANTS={
+ sunflower:{name:'Girasol',ico:'🌻',cost:50,hp:100,cd:300,kind:'sun',desc:'Produce soles. El primero aparece a los 7 segundos; los siguientes cada 24 segundos.'},
+ peashooter:{name:'Lanzaguisantes',ico:'🌱',cost:100,hp:120,cd:300,kind:'pea',desc:'Dispara guisantes a los zombis de su carril.'},
+ wallnut:{name:'Nuez',ico:'🥜',cost:50,hp:600,cd:600,kind:'wall',desc:'Una defensa resistente que detiene a los zombis.'},
+ snowpea:{name:'Hielaguisantes',ico:'❄️',cost:175,hp:120,cd:400,kind:'ice',desc:'Dispara guisantes que ralentizan a los enemigos.'},
+ cherrybomb:{name:'Cereza explosiva',ico:'🍒',cost:150,hp:50,cd:900,kind:'bomb',desc:'Explota y daña a los zombis cercanos.'},
+ potatoMine:{name:'Patatapum',ico:'🥔',cost:25,hp:100,cd:600,kind:'mine',desc:'Permanece enterrada mientras se arma. No puede ser comida bajo tierra.'},
+ puffshroom:{name:'Seta desesporada',ico:'🍄',cost:0,hp:90,cd:150,kind:'spore',desc:'Planta gratuita que lanza esporas a corta distancia.'},
+ shadowPeashooter:{name:'Lanzaguisantes sombrío',ico:'🌑',cost:150,hp:130,cd:450,kind:'shadow',unlock:'classic',desc:'Sus proyectiles atraviesan a todos los zombis de su carril.'},
+ cabbage:{name:'Coltapultas',ico:'🥬',cost:100,hp:130,cd:350,kind:'lob',unlock:'classic',desc:'Lanza coles por encima de obstáculos.'},
+ repeater:{name:'Repetidora',ico:'🌿',cost:200,hp:130,cd:400,kind:'double',unlock:'classic',desc:'Dispara dos guisantes seguidos.'},
+ chomper:{name:'Mordedora',ico:'👾',cost:150,hp:160,cd:700,kind:'chomp',unlock:'classic',desc:'Se traga a un zombi cercano y necesita tiempo para masticar.'},
+ spikeweed:{name:'Pinchohierba',ico:'🌵',cost:100,hp:180,cd:400,kind:'spike',unlock:'classic',desc:'Daña a los zombis que caminan sobre ella.'},
+ torchwood:{name:'Tronco ardiente',ico:'🪵',cost:175,hp:220,cd:500,kind:'torch',unlock:'classic',desc:'Potencia los proyectiles que pasan por su casilla.'},
+ threepeater:{name:'Tresguisantes',ico:'🌳',cost:325,hp:130,cd:500,kind:'triple',unlock:'classic',desc:'Dispara por su carril y los dos adyacentes.'},
+ jalapeno:{name:'Jalapeño',ico:'🌶️',cost:125,hp:60,cd:900,kind:'jalapeno',unlock:'classic',desc:'Limpia su carril con una llamarada.'},
+ kernelpult:{name:'Lanzamaíz',ico:'🌽',cost:100,hp:130,cd:400,kind:'kernel',unlock:'classic',desc:'Lanza granos y mantequilla que puede aturdir.'},
+ bloomerang:{name:'Lanzarrocas boomerang',ico:'🌸',cost:175,hp:130,cd:400,kind:'boomerang',unlock:'future',desc:'Sus proyectiles atraviesan varios zombis.'},
+ bonkchoy:{name:'Boxeador',ico:'🥬',cost:125,hp:180,cd:350,kind:'bonk',unlock:'future',desc:'Golpea rápidamente a los zombis cercanos.'},
+ lightning:{name:'Cañaveral eléctrico',ico:'⚡',cost:150,hp:130,cd:420,kind:'lightning',unlock:'future',desc:'Electrocuta enemigos y puede encadenar impactos.'},
+ laserbean:{name:'Frijol láser',ico:'🫘',cost:200,hp:140,cd:500,kind:'laser',unlock:'future',desc:'Lanza un rayo que atraviesa el carril.'},
+ primalpea:{name:'Lanzaguisantes primitivo',ico:'🦴',cost:175,hp:150,cd:430,kind:'primal',unlock:'future',desc:'Sus disparos empujan a los zombis.'},
+ moonflower:{name:'Flor lunar',ico:'🌙',cost:75,hp:110,cd:500,kind:'moon',unlock:'future',desc:'Produce soles y mejora junto a plantas sombrías.'},
+ coldsnap:{name:'Dragón gélido',ico:'🐉',cost:200,hp:150,cd:520,kind:'cold',unlock:'future',desc:'Ráfaga fría que ralentiza a los zombis cercanos.'},
+ apisonaflor:{name:'Apisonaflor',ico:'🌺',cost:125,hp:200,cd:700,kind:'stomp',secret:true,desc:'Planta secreta. Aplasta al primer zombi que se acerca.'},
 };
-
-const ZOMBIES = {
-    normal: {
-        hp: 120,
-        speed: 0.45,
-        damage: 0.5,
-        emoji: "🧟"
-    },
-
-    cone: {
-        hp: 260,
-        speed: 0.45,
-        damage: 0.5,
-        emoji: "🔺"
-    },
-
-    bucket: {
-        hp: 480,
-        speed: 0.4,
-        damage: 0.6,
-        emoji: "🪣"
-    },
-
-    runner: {
-        hp: 140,
-        speed: 0.9,
-        damage: 0.5,
-        emoji: "🏃"
-    },
-
-    boss: {
-        hp: 1200,
-        speed: 0.3,
-        damage: 1.5,
-        emoji: "🤖"
-    }
+const ZOMBIES={
+ normal:{name:'Zombi normal',ico:'🧟',hp:150,speed:.38,damage:.55},
+ cone:{name:'Zombi con cono',ico:'🧟‍♂️',hp:310,speed:.37,damage:.55},
+ pole:{name:'Zombi saltador',ico:'🤸',hp:220,speed:.62,damage:.6},
+ bucket:{name:'Zombi con cubeta',ico:'🪣',hp:550,speed:.34,damage:.65},
+ newspaper:{name:'Zombi lector',ico:'📰',hp:260,speed:.42,damage:.55},
+ football:{name:'Zombi jugador',ico:'🏈',hp:420,speed:.78,damage:.8},
+ screen:{name:'Zombi con pantalla',ico:'📺',hp:360,speed:.39,damage:.6},
+ yeti:{name:'Zombi Yeti',ico:'❄️',hp:1250,speed:.31,damage:.75},
+ boss:{name:'Jefe mecánico',ico:'🤖',hp:2600,speed:.24,damage:1.2}
 };
-
-const LEVELS = {
-    1: {
-        total: 8,
-        rate: 380,
-        types: ["normal"],
-        sun: 150
-    },
-
-    2: {
-        total: 14,
-        rate: 320,
-        types: ["normal", "cone"],
-        sun: 150
-    },
-
-    3: {
-        total: 20,
-        rate: 260,
-        types: ["normal", "cone", "runner"],
-        sun: 200
-    },
-
-    4: {
-        total: 28,
-        rate: 210,
-        types: ["normal", "cone", "bucket", "runner"],
-        sun: 200
-    },
-
-    5: {
-        total: 38,
-        rate: 170,
-        types: ["normal", "cone", "bucket", "runner", "boss"],
-        sun: 250
-    }
+const ACH={
+ peaKill:{title:'¡Papapum!',desc:'Derrota a un zombi con una Papapum.',hidden:false},
+ sun500:{title:'Ahorra soles',desc:'Recoge 500 soles en total.',hidden:false},
+ sun2000:{title:'Banco solar',desc:'Recoge 2,000 soles en total.',hidden:false},
+ stomp:{title:'¡Aplastado!',desc:'Desbloquea al Apisonaflor.',hidden:false},
+ classic:{title:'Jardín clásico',desc:'Completa el mundo clásico.',hidden:false},
+ future:{title:'El futuro es verde',desc:'Completa el mundo Futuro.',hidden:false},
+ wave10:{title:'Superviviente',desc:'Alcanza la oleada 10 en Infinito.',hidden:false},
+ yeti:{title:'Cazador de Yeti',desc:'Derrota al Zombi Yeti.',hidden:false},
+ collector:{title:'Coleccionista',desc:'Desbloquea 15 plantas.',hidden:false},
+ egg:{title:'¿Un huevito?',desc:'Encuentra el secreto escondido.',hidden:true},
+ allplants:{title:'Jardín completo',desc:'Desbloquea todas las plantas normales.',hidden:false},
 };
-
-let currentConfig = LEVELS[1];
-
-// -----------------------------
-// INTERFAZ
-// -----------------------------
-
-function initUI() {
-    const container = document.getElementById("plantCards");
-    container.innerHTML = "";
-
-    for (const [key, plant] of Object.entries(PLANTS)) {
-        if (plant.locked && !campaignCompleted) continue;
-
-        const card = document.createElement("button");
-
-        card.className = "plant-card";
-        card.id = "card-" + key;
-
-        card.innerHTML = `
-            <span class="emoji">${plant.emoji}</span>
-            <span class="cost">☀️ ${plant.cost}</span>
-            <div class="cooldown" id="cooldown-${key}"></div>
-        `;
-
-        card.title = plant.name;
-
-        card.onclick = () => elegirHerramienta(key);
-
-        container.appendChild(card);
-    }
-
-    document.getElementById("almanacButton").onclick = mostrarAlmanaque;
-
-    document.getElementById("shovel").onclick = () => {
-        if (state !== "PLAYING") return;
-
-        tool = tool === "shovel" ? null : "shovel";
-        actualizarUI();
-    };
+const SAVEKEY='jardinCricos_v2';
+let save={unlocked:['sunflower','peashooter','wallnut','snowpea','cherrybomb','potatoMine','puffshroom'],classic:0,future:0,egg:false,ach:{},totalSun:0,bestWave:0,settings:{sound:true,shake:true}};
+try{const old=JSON.parse(localStorage.getItem(SAVEKEY)||'null');if(old)save={...save,...old,settings:{...save.settings,...old.settings}}}catch(e){}
+let scene='MENU',world='classic',level=1,infinite=false,wave=1,frame=0,sun=150,tool=null,selected=[],plants=[],zombies=[],shots=[],suns=[],particles=[],mowers=[],spawned=0,killed=0,config=null,shake=0,eggDrawn=false,pausedFrom='PLAY';
+function persist(){try{localStorage.setItem(SAVEKEY,JSON.stringify(save))}catch(e){}}
+function has(k){return save.unlocked.includes(k)}
+function unlock(k){if(!has(k)){save.unlocked.push(k);persist();notify('Nueva planta desbloqueada',PLANTS[k].name+' '+PLANTS[k].ico);checkAchievements()}}
+function notify(title,desc){$('toastTitle').textContent=title;$('toastText').textContent=desc;$('toast').style.display='block';clearTimeout(notify.t);notify.t=setTimeout(()=>$('toast').style.display='none',3500)}
+function achievement(k){if(save.ach[k])return;save.ach[k]=true;persist();notify('🏆 Logro desbloqueado: '+ACH[k].title,ACH[k].desc)}
+function checkAchievements(){if(save.totalSun>=500)achievement('sun500');if(save.totalSun>=2000)achievement('sun2000');if(save.unlocked.length>=15)achievement('collector');if(has('apisonaflor'))achievement('stomp');if(save.unlocked.filter(k=>!PLANTS[k].secret).length>=22)achievement('allplants')}
+function overlay(title,body,buttons=''){ $('panel').innerHTML=`<h2>${title}</h2>${body}<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px">${buttons}</div>`;$('overlay').classList.add('show')}
+function closeOverlay(){$('overlay').classList.remove('show')}
+function goMenu(){scene='MENU';tool=null;selected=[];renderMenu()}
+function renderMenu(){infinite=false;$('stageInfo').textContent='Menú';$('pauseBtn').style.display='none';overlay('🌻 Jardín vs. Cricos',`<p>Una aventura de jardín con dos mundos, plantas desbloqueables y secretos.</p><div class="menu-grid"><div class="tile"><div class="world">🌻</div><h3>Jardín clásico</h3><p>15 niveles. Elige tu estrategia y recupera el jardín.</p><button onclick="chooseWorld('classic')">Entrar al mundo</button></div><div class="tile"><div class="world">🤖</div><h3>Futuro</h3><p>15 niveles futuristas. Enemigos más duros y nuevas plantas.</p><button ${save.classic<15?'disabled':''} onclick="chooseWorld('future')">${save.classic<15?'🔒 Completa Jardín clásico':'Entrar al mundo'}</button></div><div class="tile"><div class="world">♾️</div><h3>Supervivencia</h3><p>Oleadas interminables y dificultad creciente.</p><button onclick="startInfinite()">Jugar infinito</button></div></div><p>Progreso guardado automáticamente en este navegador.</p>`,`<button class="secondary" onclick="openAlmanac()">📖 Almanaque</button><button class="secondary" onclick="openAchievements()">🏆 Logros</button><button class="secondary" onclick="openOptions()">⚙️ Opciones</button>`)}
+function chooseWorld(w){world=w;infinite=false;scene='MAP';renderMap()}
+function renderMap(){const done=world==='classic'?save.classic:save.future;let tiles='';for(let i=1;i<=15;i++){const unlocked=i<=done+1;tiles+=`<button class="level" ${unlocked?'':'disabled'} onclick="prepareLevel(${i})">${unlocked?'🌱':'🔒'}<br>Nivel ${i}${i<=done?' ✓':''}</button>`}overlay(world==='classic'?'🌻 Jardín clásico':'🤖 Mundo Futuro',`<p>Etapa ${Math.ceil(Math.min(15,done+1)/5)} de 3 · ${done}/15 niveles completados</p><div class="levels">${tiles}</div>`,'<button class="secondary" onclick="goMenu()">Volver</button>')}
+function plantAvailable(k){const p=PLANTS[k];if(!has(k))return false;if(p.unlock==='classic'&&world==='future')return true;if(p.unlock==='future'&&world==='classic')return false;return true}
+function prepareLevel(n){level=n;scene='SEED';selected=[];let pool=Object.keys(PLANTS).filter(k=>plantAvailable(k));renderSeedSelect(pool)}
+function renderSeedSelect(pool){const items=pool.map(k=>{let p=PLANTS[k],on=selected.includes(k);return `<div class="pick ${on?'chosen':''}" onclick="toggleSeed('${k}')"><span class="ico">${p.ico}</span><b>${p.name}</b><br><small>☀️ ${p.cost}</small></div>`}).join('');overlay(`Selecciona tus plantas · Nivel ${level}`,`<p>Elige hasta ${SEED_LIMIT} semillas para esta partida.</p><div id="selectedSeeds">${selected.map(k=>'<span class="badge">'+PLANTS[k].ico+' '+PLANTS[k].name+'</span>').join('')||'Aún no has elegido plantas'}</div><div id="seedPick">${items}</div>`,'<button onclick="startCampaign()">🌱 ¡A jugar!</button><button class="secondary" onclick="renderMap()">Atrás</button>')}
+function toggleSeed(k){if(selected.includes(k))selected=selected.filter(x=>x!==k);else if(selected.length<SEED_LIMIT)selected.push(k);renderSeedSelect(Object.keys(PLANTS).filter(x=>plantAvailable(x)))}
+function levelConfig(n){let difficulty=n-1;let types=['normal'];if(n>=3)types.push('cone');if(n>=5)types.push('pole');if(n>=7)types.push('newspaper');if(n>=9)types.push('bucket');if(n>=11)types.push('screen');if(n>=13)types.push('football');if(world==='future')types.push('screen','pole','football');if(n===15)types.push('boss');return {total:Math.round(9+n*2.4+(world==='future'?4:0)),rate:Math.max(72,360-n*15-(world==='future'?30:0)),types,sun:150+Math.min(150,Math.floor(n/3)*25),hp:1+difficulty*.055,speed:1+Math.min(.35,difficulty*.018)}}
+function resetBoard(){frame=0;plants=[];zombies=[];shots=[];suns=[];particles=[];spawned=0;killed=0;tool=null;mowers=Array.from({length:ROWS},(_,row)=>({row,x:48,active:true,moving:false}));for(const k in PLANTS)PLANTS[k].last=-1000}
+function startCampaign(){if(!selected.length){notify('Elige tus semillas','Selecciona al menos una planta.');return}infinite=false;resetBoard();config=levelConfig(level);sun=config.sun;scene='PLAY';closeOverlay();$('pauseBtn').style.display='inline-block';$('hint').textContent='Selecciona una semilla y haz clic en una casilla. Usa la pala con clic derecho o el botón de pala.';renderSeeds()}
+function startInfinite(){world='infinite';infinite=true;wave=1;selected=save.unlocked.filter(k=>!PLANTS[k].secret).slice(0,SEED_LIMIT);resetBoard();config=waveConfig();sun=200;scene='PLAY';closeOverlay();$('pauseBtn').style.display='inline-block';renderSeeds()}
+function waveConfig(){let t=['normal','cone'];if(wave>=2)t.push('pole');if(wave>=3)t.push('newspaper');if(wave>=4)t.push('bucket');if(wave>=6)t.push('screen','football');if(wave>=8)t.push('yeti');if(wave>=12)t.push('boss');return {total:12+wave*3,rate:Math.max(48,170-wave*5),types:t,hp:1+(wave-1)*.12,speed:1+Math.min(.6,(wave-1)*.025),sun:0}}
+function renderSeeds(){const bank=$('seedBank');bank.innerHTML='';selected.forEach(k=>{let p=PLANTS[k],b=document.createElement('button');b.className='seed';b.id='seed-'+k;b.innerHTML=`<span class="ico">${p.ico}</span><small>☀️ ${p.cost}</small><div class="shade" id="shade-${k}"></div>`;b.title=p.name;b.onclick=()=>{if(scene!=='PLAY')return;tool=tool===k?null:k;updateUI()};bank.appendChild(b)});let shovel=document.createElement('button');shovel.className='seed';shovel.innerHTML='<span class="ico">🪓</span><small>Pala</small>';shovel.onclick=()=>{tool=tool==='shovel'?null:'shovel';updateUI()};bank.appendChild(shovel);updateUI()}
+function updateUI(){$('sunCounter').textContent='☀️ '+sun;$('stageInfo').textContent=infinite?'Infinito · Oleada '+wave:(world==='classic'?'Clásico':'Futuro')+' · '+level+'/15';for(const k of selected){let b=$('seed-'+k);if(!b)continue;b.classList.toggle('selected',tool===k);let rem=Math.max(0,PLANTS[k].cd-(frame-(PLANTS[k].last||-1000)));$('shade-'+k).style.transform=`scaleY(${rem/PLANTS[k].cd})`;b.style.opacity=sun<PLANTS[k].cost||rem>0?'.55':'1'}}
+function pauseGame(){if(scene==='PLAY'){pausedFrom='PLAY';scene='PAUSE';overlay('⏸ Juego en pausa','<p>Tómate un respiro. El jardín espera.</p>','<button onclick="resumeGame()">Continuar</button><button class="secondary" onclick="goMenu()">Salir al menú</button>')}else if(scene==='PAUSE')resumeGame()}
+function resumeGame(){scene='PLAY';closeOverlay()}
+function openAlmanac(){let entries=Object.entries(PLANTS).map(([k,p])=>{let unlocked=has(k);return `<div class="entry ${unlocked?'':'locked'}"><span class="big">${unlocked?p.ico:'❔'}</span><b>${unlocked?p.name:'Planta desconocida'}</b><p>${unlocked?p.desc:(p.secret?'Encuentra un secreto.':'Sigue avanzando para desbloquearla.')}</p><small>${unlocked?'☀️ '+p.cost:'🔒 Bloqueada'}</small></div>`}).join('');overlay('📖 Almanaque de plantas',`<p>${save.unlocked.length}/${Object.keys(PLANTS).length} plantas descubiertas</p><div class="entry-grid">${entries}</div>`,'<button onclick="closeOverlay();if(scene===&quot;MENU&quot;)renderMenu()">Cerrar</button>')}
+function openAchievements(){let entries=Object.entries(ACH).map(([k,a])=>`<div class="entry ${save.ach[k]?'':'locked'}"><span class="big">${save.ach[k]?'🏆':a.hidden?'❔':'🔒'}</span><b>${save.ach[k]?a.title:a.hidden?'Logro secreto':a.title}</b><p>${save.ach[k]?a.desc:a.hidden?'Sigue explorando...':a.desc}</p><small>${save.ach[k]?'DESBLOQUEADO':'PENDIENTE'}</small></div>`).join('');overlay('🏆 Sala de logros',`<p>${Object.keys(save.ach).length}/${Object.keys(ACH).length} logros</p><div class="entry-grid">${entries}</div>`,'<button onclick="closeOverlay();if(scene===&quot;MENU&quot;)renderMenu()">Cerrar</button>')}
+function openOptions(){overlay('⚙️ Opciones',`<p><label><input id="snd" type="checkbox" ${save.settings.sound?'checked':''}> Efectos de sonido (reservado para próxima expansión)</label></p><p><label><input id="shakeOpt" type="checkbox" ${save.settings.shake?'checked':''}> Sacudida de pantalla</label></p>`,'<button onclick="save.settings.sound=$(&quot;snd&quot;).checked;save.settings.shake=$(&quot;shakeOpt&quot;).checked;persist();closeOverlay();if(scene===&quot;MENU&quot;)renderMenu()">Guardar</button>')}
+function addSun(v){sun+=v;save.totalSun+=v;persist();checkAchievements();updateUI()}
+function spawnSun(x,y,value=25){suns.push({x,y,ty:y+25,value,t:600,phase:Math.random()*6})}
+function plantAt(col,row,k){let d=PLANTS[k];if(!d||plants.some(p=>p.col===col&&p.row===row)||sun<d.cost)return;let rem=d.cd-(frame-(d.last||-1000));if(rem>0)return;sun-=d.cost;d.last=frame;plants.push({col,row,x:OX+col*CW,y:row*CH,type:k,hp:d.hp,maxHp:d.hp,t:0,armed:false,attack:0});tool=null;updateUI()}
+function createZombie(){if(spawned>=config.total)return;let type=config.types[Math.floor(Math.random()*config.types.length)],d=ZOMBIES[type],row=Math.floor(Math.random()*ROWS),mult=config.hp||1;zombies.push({x:920,y:row*CH+55,row,type,hp:d.hp*mult,maxHp:d.hp*mult,speed:d.speed*(config.speed||1),damage:d.damage,slow:0,attack:0,stun:0,walk:Math.random()*6});spawned++}
+function damageZombie(z,amount,source){z.hp-=amount;if(z.hp<=0){killed++;if(source==='potatoMine')achievement('peaKill');if(z.type==='yeti')achievement('yeti');for(let i=0;i<5;i++)particles.push({x:z.x,y:z.y,vx:(Math.random()-.5)*3,vy:-Math.random()*3-1,t:30,ico:'✨'})}}
+function burst(x,y,r,dmg){particles.push({x,y,t:24,r,burst:true});shake=save.settings.shake?8:0;for(const z of zombies)if(Math.hypot(z.x-x,z.y-y)<r)damageZombie(z,dmg)}
+function update(){if(scene!=='PLAY')return;frame++;if(frame%config.rate===0)createZombie();
+ // Ambient sun drops, less frequent than the original game; plant production is independent.
+ if(frame%650===0&&Math.random()<.7)spawnSun(OX+Math.random()*760,20,25);
+ for(let i=suns.length-1;i>=0;i--){let s=suns[i];s.y+=(s.ty-s.y)*.045;s.t--;s.phase+=.08;if(s.t<=0)suns.splice(i,1)}
+ for(let i=plants.length-1;i>=0;i--){let p=plants[i],d=PLANTS[p.type];p.t++;p.attack++;
+  if(p.type==='sunflower'||p.type==='moonflower'){let first=p.t>=420;let interval=p.type==='sunflower'?1440:1200;if(first&&(p.t===420||(p.t-420)%interval===0))spawnSun(p.x+45,p.y+38,25)}
+  if(p.type==='potatoMine'&&p.t>=900)p.armed=true;
+  if(p.type==='cherrybomb'&&p.t>=45){burst(p.x+45,p.y+50,165,900);plants.splice(i,1);continue}
+  if(p.type==='jalapeno'&&p.t>=35){for(const z of zombies)if(z.row===p.row)damageZombie(z,2000);particles.push({x:490,y:p.y+50,t:40,r:500,burst:true,fire:true});plants.splice(i,1);continue}
+  if(p.type==='potatoMine'&&p.armed&&zombies.some(z=>z.row===p.row&&z.x>p.x+5&&z.x<p.x+85)){burst(p.x+45,p.y+50,120,2500);plants.splice(i,1);continue}
+  if(p.type==='spikeweed'){for(const z of zombies)if(z.row===p.row&&Math.abs(z.x-(p.x+45))<36&&p.attack%30===0)damageZombie(z,20)}
+  if(p.type==='torchwood')continue;
+  if(p.type==='chomper'&&p.attack%75===0){let z=zombies.find(z=>z.row===p.row&&z.x>p.x-10&&z.x<p.x+125);if(z){damageZombie(z,9999);p.attack=0}}
+  if(p.type==='apisonaflor'){let z=zombies.find(z=>z.row===p.row&&z.x>p.x-10&&z.x<p.x+100);if(z){damageZombie(z,9999);p.hp=0}}
+  if(['pea','ice','spore','shadow','double','triple','lob','kernel','boomerang','lightning','laser','primal','cold'].includes(d.kind)){
+   let range=d.kind==='spore'?250:900,lanes=d.kind==='triple'?[p.row-1,p.row,p.row+1]:[p.row];
+   if(p.attack%({pea:110,ice:125,spore:100,shadow:140,double:125,triple:135,lob:120,kernel:130,boomerang:125,lightning:115,laser:150,primal:125,cold:160}[d.kind])===0){
+    for(const row of lanes){if(row<0||row>=ROWS)continue;let z=zombies.find(z=>z.row===row&&z.x>p.x&&z.x<p.x+range);if(z){let kind=d.kind,damage=kind==='laser'?55:kind==='shadow'?35:kind==='cold'?35:kind==='lob'?30:kind==='lightning'?32:kind==='primal'?30:25;shots.push({x:p.x+62,y:p.y+48,row,damage,kind,hit:[],max:kind==='shadow'||kind==='laser'||kind==='boomerang'?900:p.x+range})}}
+    if(d.kind==='double')for(let j=0;j<2;j++)shots.push({x:p.x+62+j*13,y:p.y+42,row:p.row,damage:25,kind:'pea',hit:[],max:920});
+   }
+  }
+  if(p.hp<=0)plants.splice(i,1);
+ }
+ for(let i=shots.length-1;i>=0;i--){let b=shots[i];b.x+=b.kind==='laser'?12:6;let hit=false;for(const z of zombies){if(z.row===b.row&&Math.abs(z.x-b.x)<25&&!b.hit.includes(z)){damageZombie(z,b.damage);if(b.kind==='ice'||b.kind==='cold')z.slow=220;if(b.kind==='primal')z.x+=35;if(b.kind==='kernel'&&Math.random()<.25)z.stun=80;if(b.kind==='lightning')for(const other of zombies)if(other!==z&&Math.abs(other.x-z.x)<100&&other.row===z.row)damageZombie(other,12);if(b.kind==='shadow'||b.kind==='laser'||b.kind==='boomerang')b.hit.push(z);else{hit=true;break}}}if(hit||b.x>b.max)shots.splice(i,1)}
+ for(let i=zombies.length-1;i>=0;i--){let z=zombies[i];if(z.hp<=0){zombies.splice(i,1);continue}if(z.slow>0)z.slow--;if(z.stun>0){z.stun--;continue}let p=plants.find(p=>p.row===z.row&&z.x>p.x+14&&z.x<p.x+82&&!(p.type==='potatoMine'&&!p.armed));if(p){z.attack++;if(z.attack%60===0)p.hp-=z.damage*55}else z.x-=z.slow>0?z.speed*.5:z.speed;if(z.type==='pole'&&z.x<500&&!z.jumped){z.x-=70;z.jumped=true}if(z.x<OX-8){let m=mowers[z.row];if(m.active&&!m.moving)m.moving=true;else if(!m.active){gameOver();return}}}
+ for(const m of mowers)if(m.moving){m.x+=9;for(let i=zombies.length-1;i>=0;i--)if(zombies[i].row===m.row&&Math.abs(zombies[i].x-m.x)<48){zombies.splice(i,1);killed++}if(m.x>930){m.active=false;m.moving=false}}
+ for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.t--;if(p.burst){p.r*=1.045}else{p.x+=p.vx;p.y+=p.vy;p.vy+=.12}if(p.t<=0)particles.splice(i,1)}
+ if(spawned>=config.total&&zombies.length===0){if(infinite){if(wave>=10)achievement('wave10');if(wave>save.bestWave){save.bestWave=wave;persist()}overlay('🌊 ¡Oleada superada!',`<p>Sobreviviste a la oleada ${wave}. La siguiente será más intensa.</p><p>Récord: ${save.bestWave}</p>`,'<button onclick="nextWave()">Siguiente oleada</button><button class="secondary" onclick="goMenu()">Salir</button>');scene='WAVE'}else if(level===15){if(world==='classic'){save.classic=15;unlock('shadowPeashooter');achievement('classic')}else{save.future=15;achievement('future')}persist();scene='WIN';overlay('🏆 ¡Mundo completado!',`<p>Has superado los 15 niveles de ${world==='classic'?'Jardín clásico':'Futuro'}.</p>`,'<button onclick="chooseWorld(world)">Volver al mapa</button><button class="secondary" onclick="goMenu()">Menú</button>')}else{let done=world==='classic'?save.classic:save.future;if(level>done){if(world==='classic')save.classic=level;else save.future=level;persist()}scene='LEVEL';overlay('🌟 ¡Nivel completado!',`<p>Superaste el nivel ${level}. Las plantas nuevas y los zombis se irán incorporando a medida que avances.</p>`,'<button onclick="prepareLevel(level+1)">Siguiente nivel</button><button class="secondary" onclick="chooseWorld(world)">Mapa</button>')}return}
+ if(frame%8===0)updateUI();
 }
-
-function elegirHerramienta(type) {
-    if (state !== "PLAYING") return;
-
-    const p = PLANTS[type];
-
-    if (p.locked && !campaignCompleted) return;
-    if (sun < p.cost) return;
-
-    tool = tool === type ? null : type;
-    actualizarUI();
+function nextWave(){wave++;sun+=50;config=waveConfig();frame=0;spawned=0;killed=0;zombies=[];shots=[];suns=[];particles=[];scene='PLAY';closeOverlay();updateUI()}
+function gameOver(){scene='OVER';overlay('🧟 ¡Los cricos ganaron!',`<p>${infinite?'Llegaste a la oleada '+wave:'Llegaste al nivel '+level}.</p>`,'<button onclick="goMenu()">Volver al menú</button><button class="secondary" onclick="infinite?startInfinite():prepareLevel(level)">Reintentar</button>')}
+function collectClick(x,y){for(let i=suns.length-1;i>=0;i--){let s=suns[i];if(Math.hypot(x-s.x,y-s.y)<30){addSun(s.value);suns.splice(i,1);return true}}return false}
+canvas.addEventListener('click',e=>{const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(scene!=='PLAY'){if(scene==='MENU'&&x<OX&&y<70&&!save.egg){save.egg=true;unlock('apisonaflor');achievement('egg');persist()}return}if(collectClick(x,y))return;let col=Math.floor((x-OX)/CW),row=Math.floor(y/CH);if(col<0||col>=COLS||row<0||row>=ROWS)return;if(tool==='shovel'){let i=plants.findIndex(p=>p.col===col&&p.row===row);if(i>=0)plants.splice(i,1);tool=null;return}if(tool)plantAt(col,row,tool)});
+canvas.addEventListener('contextmenu',e=>{e.preventDefault();if(scene!=='PLAY')return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height,col=Math.floor((x-OX)/CW),row=Math.floor(y/CH);let i=plants.findIndex(p=>p.col===col&&p.row===row);if(i>=0)plants.splice(i,1)});
+function drawBackground(){let grad=ctx.createLinearGradient(0,0,0,H);if(world==='future'&&!infinite){grad.addColorStop(0,'#6db5a0');grad.addColorStop(1,'#3e876f')}else if(infinite){grad.addColorStop(0,'#7d8f55');grad.addColorStop(1,'#375a37')}else{grad.addColorStop(0,'#a8db75');grad.addColorStop(1,'#64ad4b')}ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ // decorative clouds and distant hedges
+ for(let i=0;i<5;i++){let x=(i*217+frame*.12)%1000-60;ctx.fillStyle='#ffffff30';ctx.beginPath();ctx.arc(x,35+(i%2)*22,18,0,7);ctx.arc(x+20,30+(i%2)*22,23,0,7);ctx.arc(x+43,38+(i%2)*22,16,0,7);ctx.fill()}
+ for(let row=0;row<ROWS;row++){for(let col=0;col<COLS;col++){let x=OX+col*CW,y=row*CH;ctx.fillStyle=(row+col)%2?'#83c75b':'#91d16a';ctx.fillRect(x,y,CW,CH);ctx.fillStyle='#ffffff13';ctx.fillRect(x+5,y+5,CW-10,CH-10);ctx.strokeStyle='#477c3b45';ctx.strokeRect(x,y,CW,CH);for(let j=0;j<3;j++){ctx.fillStyle='#397e3330';ctx.beginPath();ctx.arc(x+18+j*25,y+20+(j*19)%55,2,0,7);ctx.fill()}}}
+ // house and garden fence
+ ctx.fillStyle='#d4ad72';ctx.fillRect(0,0,OX,H);ctx.fillStyle='#8d5538';ctx.beginPath();ctx.moveTo(0,65);ctx.lineTo(45,20);ctx.lineTo(90,65);ctx.fill();ctx.fillStyle='#e9d19b';ctx.fillRect(10,65,70,435);ctx.fillStyle='#9b6c42';for(let y=90;y<490;y+=48){ctx.fillRect(7,y,76,5)}ctx.fillStyle='#61432d';ctx.fillRect(35,380,28,120);ctx.fillStyle='#f4dfa9';ctx.fillRect(18,100,20,32);ctx.fillRect(53,100,20,32);
+ // hidden single egg: only on title screen, tucked beside house
+ if(scene==='MENU'&&!save.egg){ctx.font='19px serif';ctx.fillText('🥚',16,52)}
 }
-
-function actualizarUI() {
-    document.getElementById("sunCounter").textContent = "☀️ " + sun;
-
-    document.getElementById("levelInfo").textContent =
-        infiniteMode
-            ? "Infinito - Oleada " + infiniteWave
-            : "Nivel " + level;
-
-    const progress = currentConfig.total > 0
-        ? Math.min(100, (killed / currentConfig.total) * 100)
-        : 0;
-
-    document.getElementById("progressFill").style.width = progress + "%";
-
-    for (const [key, plant] of Object.entries(PLANTS)) {
-        const card = document.getElementById("card-" + key);
-        const cooldown = document.getElementById("cooldown-" + key);
-
-        if (!card || !cooldown) continue;
-
-        const remaining = Math.max(0, plant.cd - (frame - plant.last));
-
-        card.classList.toggle("selected", tool === key);
-        card.classList.toggle("disabled", sun < plant.cost || remaining > 0);
-
-        cooldown.style.transform =
-            `scaleY(${remaining / plant.cd})`;
-    }
-
-    document.getElementById("shovel").classList.toggle(
-        "selected",
-        tool === "shovel"
-    );
-}
-
-// -----------------------------
-// CONFIGURACIÓN DE NIVELES
-// -----------------------------
-
-function configurarNivel(n) {
-    currentConfig = LEVELS[n];
-
-    sun = currentConfig.sun;
-    frame = 0;
-
-    plants = [];
-    zombies = [];
-    bullets = [];
-    suns = [];
-    fx = [];
-
-    spawned = 0;
-    killed = 0;
-    tool = null;
-
-    mowers = [];
-
-    for (let r = 0; r < ROWS; r++) {
-        mowers.push({
-            row: r,
-            x: OFFSET - 45,
-            active: true,
-            moving: false
-        });
-    }
-
-    for (const p of Object.values(PLANTS)) {
-        p.last = -1000;
-    }
-
-    actualizarUI();
-}
-
-function configurarOleadaInfinita() {
-    const wave = infiniteWave;
-
-    const types = ["normal"];
-
-    if (wave >= 2) types.push("cone");
-    if (wave >= 3) types.push("runner");
-    if (wave >= 4) types.push("bucket");
-    if (wave >= 6) types.push("boss");
-
-    currentConfig = {
-        total: 10 + wave * 3,
-        rate: Math.max(65, 180 - wave * 8),
-        types: types
-    };
-
-    frame = 0;
-    spawned = 0;
-    killed = 0;
-
-    zombies = [];
-    bullets = [];
-    suns = [];
-    fx = [];
-
-    // Las plantas y cortacéspedes se conservan entre oleadas.
-    actualizarUI();
-}
-
-function iniciarJuego() {
-    infiniteMode = false;
-    infiniteWave = 1;
-    level = 1;
-
-    configurarNivel(level);
-
-    state = "PLAYING";
-    ocultarOverlay();
-}
-
-function siguienteNivel() {
-    level++;
-
-    configurarNivel(level);
-
-    state = "PLAYING";
-    ocultarOverlay();
-}
-
-function iniciarInfinito() {
-    infiniteMode = true;
-    infiniteWave = 1;
-
-    configurarNivel(5);
-    configurarOleadaInfinita();
-
-    state = "PLAYING";
-    ocultarOverlay();
-}
-
-function reiniciarJuego() {
-    iniciarJuego();
-}
-
-// -----------------------------
-// ALMANAQUE
-// -----------------------------
-
-function mostrarAlmanaque() {
-    if (state === "MENU" || state === "GAMEOVER" || state === "LEVEL" ||
-        state === "WON" || state === "WAVE") return;
-
-    const entries = Object.entries(PLANTS).map(([key, plant]) => {
-        const locked = plant.locked && !campaignCompleted;
-        const status = locked ? "🔒 Bloqueada" : `☀️ ${plant.cost} soles`;
-
-        return `
-            <div class="almanac-entry ${locked ? "locked" : ""}">
-                <span class="plant-emoji">${locked ? "❔" : plant.emoji}</span>
-                <strong>${locked ? "Planta desconocida" : plant.name}</strong>
-                <div>${status}</div>
-                <p>${locked ? "Completa los cinco niveles principales para descubrirla." : (plant.description || "Planta defensiva del jardín.")}</p>
-            </div>
-        `;
-    }).join("");
-
-    mostrarOverlay(
-        "📖 Almanaque del jardín",
-        `<div class="almanac-grid">${entries}</div>`,
-        `<button onclick="cerrarAlmanaque()">Volver al juego</button>`
-    );
-}
-
-function cerrarAlmanaque() {
-    ocultarOverlay();
-}
-
-// -----------------------------
-// OVERLAYS
-// -----------------------------
-
-function mostrarOverlay(title, message, buttons) {
-    const overlay = document.getElementById("overlay");
-    const box = document.getElementById("overlayBox");
-
-    box.innerHTML = `
-        <h2>${title}</h2>
-        <p>${message}</p>
-        ${buttons}
-    `;
-
-    overlay.classList.add("show");
-}
-
-function ocultarOverlay() {
-    document.getElementById("overlay").classList.remove("show");
-}
-
-function pantallaInicio() {
-    state = "MENU";
-
-    mostrarOverlay(
-        "🌻 Jardín vs. Cricos",
-        "¡Defiende tu jardín de los cricos!<br>Coloca plantas, recoge soles y evita que lleguen a tu casa.",
-        `<button onclick="iniciarJuego()">Comenzar campaña</button>`
-    );
-}
-
-function pantallaGameOver() {
-    state = "GAMEOVER";
-
-    const extra = infiniteMode
-        ? `<p>Oleadas superadas: ${infiniteWave - 1}</p>`
-        : `<p>Llegaste al nivel ${level}.</p>`;
-
-    mostrarOverlay(
-        "🧟 ¡Los cricos ganaron!",
-        extra + " Tu jardín ha sido invadido.",
-        `<button onclick="reiniciarJuego()">Volver a empezar</button>`
-    );
-}
-
-function pantallaNivelCompletado() {
-    state = "LEVEL";
-
-    mostrarOverlay(
-        "¡Nivel completado! 🌻",
-        "Has eliminado a todos los cricos de este nivel.",
-        `<button onclick="siguienteNivel()">Siguiente nivel</button>`
-    );
-}
-
-function pantallaVictoria() {
-    state = "WON";
-    campaignCompleted = true;
-    initUI();
-    actualizarUI();
-
-    mostrarOverlay(
-        "🏆 ¡Jardín salvado!",
-        "¡Completaste los cinco niveles de la campaña!<br><br>Has desbloqueado el modo infinito. ¿Cuántas oleadas podrás resistir?",
-        `
-        <button onclick="iniciarInfinito()">♾️ Jugar modo infinito</button>
-        <button onclick="reiniciarJuego()">Volver a jugar campaña</button>
-        `
-    );
-}
-
-function pantallaSiguienteOleada() {
-    state = "WAVE";
-
-    mostrarOverlay(
-        "¡Oleada superada! 🌻",
-        `Has sobrevivido a la oleada ${infiniteWave}.<br>La siguiente será más difícil.`,
-        `<button onclick="continuarInfinito()">Siguiente oleada</button>`
-    );
-}
-
-function continuarInfinito() {
-    infiniteWave++;
-
-    sun += 50;
-
-    configurarOleadaInfinita();
-
-    state = "PLAYING";
-    ocultarOverlay();
-}
-
-// -----------------------------
-// COLOCAR Y QUITAR PLANTAS
-// -----------------------------
-
-function obtenerPlanta(col, row) {
-    return plants.find(p => p.col === col && p.row === row);
-}
-
-function colocarPlanta(col, row, type) {
-    const data = PLANTS[type];
-
-    if (!data || (data.locked && !campaignCompleted)) return;
-    if (obtenerPlanta(col, row)) return;
-
-    if (sun < data.cost) return;
-
-    const remaining = data.cd - (frame - data.last);
-
-    if (remaining > 0) return;
-
-    sun -= data.cost;
-    data.last = frame;
-
-    plants.push({
-        col,
-        row,
-        x: OFFSET + col * CELL_W,
-        y: row * CELL_H,
-        type,
-        hp: data.hp,
-        maxHp: data.hp,
-        timer: 0,
-        armed: false
-    });
-
-    tool = null;
-    actualizarUI();
-}
-
-function quitarPlanta(col, row) {
-    const index = plants.findIndex(
-        p => p.col === col && p.row === row
-    );
-
-    if (index !== -1) {
-        plants.splice(index, 1);
-    }
-
-    tool = null;
-    actualizarUI();
-}
-
-// -----------------------------
-// EVENTOS DEL CANVAS
-// -----------------------------
-
-canvas.addEventListener("click", function(e) {
-    if (state !== "PLAYING") return;
-
-    const rect = canvas.getBoundingClientRect();
-
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
-
-    const x = (e.clientX - rect.left) * scaleX;
-    const y = (e.clientY - rect.top) * scaleY;
-
-    // Recoger soles.
-    for (let i = suns.length - 1; i >= 0; i--) {
-        const s = suns[i];
-
-        if (Math.hypot(x - s.x, y - s.y) < 35) {
-            sun += s.value;
-            suns.splice(i, 1);
-            actualizarUI();
-            return;
-        }
-    }
-
-    const col = Math.floor((x - OFFSET) / CELL_W);
-    const row = Math.floor(y / CELL_H);
-
-    if (col < 0 || col >= COLS || row < 0 || row >= ROWS) {
-        return;
-    }
-
-    if (tool === "shovel") {
-        quitarPlanta(col, row);
-        return;
-    }
-
-    if (tool && PLANTS[tool]) {
-        colocarPlanta(col, row, tool);
-    }
-});
-
-// -----------------------------
-// GENERACIÓN DE ZOMBIS
-// -----------------------------
-
-function crearZombie() {
-    if (spawned >= currentConfig.total) return;
-
-    const type = currentConfig.types[
-        Math.floor(Math.random() * currentConfig.types.length)
-    ];
-
-    const data = ZOMBIES[type];
-
-    let hpMultiplier = 1;
-    let speedMultiplier = 1;
-
-    if (infiniteMode) {
-        hpMultiplier = 1 + (infiniteWave - 1) * 0.12;
-        speedMultiplier = Math.min(
-            1.6,
-            1 + (infiniteWave - 1) * 0.025
-        );
-    }
-
-    const row = Math.floor(Math.random() * ROWS);
-
-    zombies.push({
-        x: 920,
-        y: row * CELL_H + 50,
-        row,
-        type,
-        hp: data.hp * hpMultiplier,
-        maxHp: data.hp * hpMultiplier,
-        speed: data.speed * speedMultiplier,
-        damage: data.damage,
-        emoji: data.emoji,
-        attackTimer: 0,
-        slow: 0
-    });
-
-    spawned++;
-}
-
-// -----------------------------
-// EXPLOSIONES
-// -----------------------------
-
-function explosion(x, y, radius, damage) {
-    fx.push({
-        x,
-        y,
-        radius,
-        timer: 35,
-        maxTimer: 35
-    });
-
-    for (const z of zombies) {
-        const distance = Math.hypot(z.x - x, z.y - y);
-
-        if (distance <= radius) {
-            z.hp -= damage;
-        }
-    }
-}
-
-// -----------------------------
-// ACTUALIZACIÓN DEL JUEGO
-// -----------------------------
-
-function actualizar() {
-    if (state !== "PLAYING") return;
-
-    frame++;
-
-    // Generar soles.
-    if (frame % 350 === 0) {
-        suns.push({
-            x: OFFSET + Math.random() * (COLS * CELL_W),
-            y: 20,
-            targetY: 70 + Math.random() * 300,
-            value: 50,
-            timer: 600
-        });
-    }
-
-    // Generar zombis.
-    if (
-        spawned < currentConfig.total &&
-        frame % currentConfig.rate === 0
-    ) {
-        crearZombie();
-    }
-
-    // Movimiento de soles.
-    for (let i = suns.length - 1; i >= 0; i--) {
-        const s = suns[i];
-
-        if (s.y < s.targetY) {
-            s.y += 1.2;
-        }
-
-        s.timer--;
-
-        if (s.timer <= 0) {
-            suns.splice(i, 1);
-        }
-    }
-
-    // Actualizar plantas.
-    for (let i = plants.length - 1; i >= 0; i--) {
-        const p = plants[i];
-
-        p.timer++;
-
-        // Girasol.
-        if (p.type === "sunflower") {
-            if (p.timer % 1080 === 0) {
-                suns.push({
-                    x: p.x + 45,
-                    y: p.y + 35,
-                    targetY: p.y + 70,
-                    value: 50,
-                    timer: 600
-                });
-            }
-        }
-
-        // Lanzaguisantes, hielaguisantes, seta y sombrío.
-        if (
-            p.type === "peashooter" ||
-            p.type === "snowpea" ||
-            p.type === "puffshroom" ||
-            p.type === "shadowPeashooter"
-        ) {
-            const range = p.type === "puffshroom" ? 270 : 900;
-
-            const enemyInRow = zombies.some(
-                z => z.row === p.row && z.x > p.x && z.x <= p.x + range
-            );
-
-            const fireRate = p.type === "puffshroom" ? 105 :
-                p.type === "shadowPeashooter" ? 145 : 125;
-
-            if (enemyInRow && p.timer % fireRate === 0) {
-                bullets.push({
-                    x: p.x + 65,
-                    y: p.y + 50,
-                    row: p.row,
-                    damage: p.type === "shadowPeashooter" ? 35 : 25,
-                    ice: p.type === "snowpea",
-                    pierce: p.type === "shadowPeashooter",
-                    hitZombies: [],
-                    spore: p.type === "puffshroom",
-                    maxX: p.x + range
-                });
-            }
-        }
-
-        // CEREZA EXPLOSIVA.
-        if (p.type === "cherrybomb") {
-            if (p.timer >= 45) {
-                explosion(
-                    p.x + 45,
-                    p.y + 50,
-                    160,
-                    800
-                );
-
-                plants.splice(i, 1);
-            }
-        }
-
-        // PATATAPUM.
-        if (p.type === "potatoMine") {
-
-            // Se prepara bajo tierra durante 15 segundos.
-            if (p.timer >= 900) {
-                p.armed = true;
-            }
-
-            // Cuando está armada, explota al contacto con un zombi.
-            if (p.armed) {
-                const touchingZombie = zombies.some(z =>
-                    z.row === p.row &&
-                    z.x >= p.x + 5 &&
-                    z.x <= p.x + 85
-                );
-
-                if (touchingZombie) {
-                    explosion(
-                        p.x + 45,
-                        p.y + 50,
-                        115,
-                        2000
-                    );
-
-                    plants.splice(i, 1);
-                }
-            }
-        }
-
-        if (p.hp <= 0) {
-            plants.splice(i, 1);
-        }
-    }
-
-    // -----------------------------
-    // ACTUALIZAR PROYECTILES
-    // -----------------------------
-
-    for (let i = bullets.length - 1; i >= 0; i--) {
-        const b = bullets[i];
-
-        b.x += 6;
-
-        let hit = false;
-
-        for (const z of zombies) {
-            if (
-                z.row === b.row &&
-                Math.abs(z.x - b.x) < 28 &&
-                (!b.hitZombies || !b.hitZombies.includes(z))
-            ) {
-                // El proyectil daña al zombi.
-                z.hp -= b.damage;
-
-                if (b.ice) {
-                    z.slow = 180;
-                }
-
-                if (b.pierce) {
-                    // Guardamos el zombi para que este proyectil
-                    // no vuelva a dañarlo mientras lo atraviesa.
-                    b.hitZombies.push(z);
-                } else {
-                    // Los proyectiles normales desaparecen al impactar.
-                    hit = true;
-                    break;
-                }
-            }
-        }
-
-        // Los proyectiles sombríos siguen avanzando después de impactar.
-        // Los demás desaparecen al golpear a un zombi.
-        if ((!b.pierce && hit) || b.x > (b.maxX || 920)) {
-            bullets.splice(i, 1);
-        }
-    }
-
-    // Actualizar zombis.
-    for (let i = zombies.length - 1; i >= 0; i--) {
-        const z = zombies[i];
-
-        if (z.hp <= 0) {
-            zombies.splice(i, 1);
-            killed++;
-            continue;
-        }
-
-        if (z.slow > 0) {
-            z.slow--;
-        }
-
-        const plant = plants.find(p =>
-            p.row === z.row &&
-            z.x >= p.x + 15 &&
-            z.x <= p.x + 80
-        );
-
-        if (plant) {
-            // Los zombis no pueden comerse una Patatapum.
-            // Si aún no está armada, siguen caminando.
-            if (plant.type === "potatoMine") {
-                if (!plant.armed) {
-                    z.x -= z.slow > 0 ? z.speed * 0.5 : z.speed;
-                }
-            } else {
-                z.attackTimer++;
-
-                if (z.attackTimer % 60 === 0) {
-                    plant.hp -= z.damage * 60;
-                }
-            }
-        } else {
-            z.x -= z.slow > 0
-                ? z.speed * 0.5
-                : z.speed;
-        }
-
-        // Si llega a la izquierda, activa el cortacésped.
-        if (z.x < OFFSET - 10) {
-            const mower = mowers[z.row];
-
-            if (mower.active && !mower.moving) {
-                mower.moving = true;
-            } else if (!mower.active) {
-                pantallaGameOver();
-                return;
-            }
-        }
-    }
-
-    // Cortacéspedes.
-    for (const mower of mowers) {
-        if (!mower.moving) continue;
-
-        mower.x += 8;
-
-        for (let i = zombies.length - 1; i >= 0; i--) {
-            const z = zombies[i];
-
-            if (
-                z.row === mower.row &&
-                Math.abs(z.x - mower.x) < 45
-            ) {
-                zombies.splice(i, 1);
-                killed++;
-            }
-        }
-
-        if (mower.x > 920) {
-            mower.active = false;
-            mower.moving = false;
-        }
-    }
-
-    // Efectos de explosiones.
-    for (let i = fx.length - 1; i >= 0; i--) {
-        fx[i].timer--;
-
-        if (fx[i].timer <= 0) {
-            fx.splice(i, 1);
-        }
-    }
-
-    // Comprobar final de oleada o nivel.
-    if (
-        spawned >= currentConfig.total &&
-        zombies.length === 0
-    ) {
-        if (infiniteMode) {
-            pantallaSiguienteOleada();
-        } else if (level < 5) {
-            pantallaNivelCompletado();
-        } else {
-            pantallaVictoria();
-        }
-
-        return;
-    }
-
-    if (frame % 10 === 0) {
-        actualizarUI();
-    }
-}
-
-// -----------------------------
-// DIBUJAR TABLERO
-// -----------------------------
-
-function dibujarTablero() {
-    ctx.fillStyle = "#78bd50";
-    ctx.fillRect(0, 0, 900, 500);
-
-    for (let row = 0; row < ROWS; row++) {
-        for (let col = 0; col < COLS; col++) {
-            ctx.fillStyle =
-                (row + col) % 2 === 0
-                    ? "#8bcf62"
-                    : "#80c456";
-
-            ctx.fillRect(
-                OFFSET + col * CELL_W,
-                row * CELL_H,
-                CELL_W,
-                CELL_H
-            );
-
-            ctx.strokeStyle = "rgba(40,90,30,.2)";
-            ctx.strokeRect(
-                OFFSET + col * CELL_W,
-                row * CELL_H,
-                CELL_W,
-                CELL_H
-            );
-        }
-    }
-
-    // Casa.
-    ctx.fillStyle = "#d4b47a";
-    ctx.fillRect(0, 0, OFFSET, 500);
-
-    ctx.font = "45px Arial";
-    ctx.fillText("", 15, 260);
-
-    // Cortacéspedes.
-    for (const mower of mowers) {
-        if (mower.active) {
-            ctx.font = "35px Arial";
-            ctx.fillText(
-                "🚜",
-                mower.x,
-                mower.row * CELL_H + 65
-            );
-        }
-    }
-}
-
-// -----------------------------
-// DIBUJAR PLANTAS
-// -----------------------------
-
-function dibujarPlantas() {
-    for (const p of plants) {
-        const data = PLANTS[p.type];
-
-        ctx.font = "42px Arial";
-        ctx.textAlign = "center";
-
-        let emoji = data.emoji;
-
-        if (p.type === "potatoMine") {
-            // Enterrada mientras se prepara.
-            emoji = p.armed ? "🥔" : "🟤";
-        }
-
-        ctx.fillText(
-            emoji,
-            p.x + 45,
-            p.y + 65
-        );
-
-        // Barra de vida.
-        if (
-            p.type !== "potatoMine" ||
-            p.armed
-        ) {
-            const width = 55;
-            const hpPercent = Math.max(0, p.hp / p.maxHp);
-
-            ctx.fillStyle = "#542b20";
-            ctx.fillRect(p.x + 17, p.y + 8, width, 6);
-
-            ctx.fillStyle = "#5ae052";
-            ctx.fillRect(
-                p.x + 17,
-                p.y + 8,
-                width * hpPercent,
-                6
-            );
-        }
-
-        // Indicador de preparación de Patatapum.
-        if (
-            p.type === "potatoMine" &&
-            !p.armed
-        ) {
-            const progress = Math.min(1, p.timer / 900);
-
-            ctx.fillStyle = "#4b3020";
-            ctx.fillRect(p.x + 17, p.y + 8, 55, 6);
-
-            ctx.fillStyle = "#e8c65a";
-            ctx.fillRect(
-                p.x + 17,
-                p.y + 8,
-                55 * progress,
-                6
-            );
-        }
-    }
-}
-
-// -----------------------------
-// DIBUJAR ZOMBIS
-// -----------------------------
-
-function dibujarZombies() {
-    for (const z of zombies) {
-        ctx.font = "43px Arial";
-        ctx.textAlign = "center";
-
-        ctx.fillText(
-            z.emoji,
-            z.x,
-            z.y + 15
-        );
-
-        // Barra de vida.
-        const width = z.type === "boss" ? 55 : 40;
-        const percent = Math.max(0, z.hp / z.maxHp);
-
-        ctx.fillStyle = "#4d2020";
-        ctx.fillRect(
-            z.x - width / 2,
-            z.y - 35,
-            width,
-            6
-        );
-
-        ctx.fillStyle = "#d94c3b";
-        ctx.fillRect(
-            z.x - width / 2,
-            z.y - 35,
-            width * percent,
-            6
-        );
-
-        if (z.slow > 0) {
-            ctx.fillStyle = "#9ce8ff";
-            ctx.beginPath();
-            ctx.arc(z.x, z.y - 45, 5, 0, Math.PI * 2);
-            ctx.fill();
-        }
-    }
-}
-
-// -----------------------------
-// DIBUJAR PROYECTILES Y SOLES
-// -----------------------------
-
-function dibujarProyectiles() {
-    for (const b of bullets) {
-        ctx.font = "22px Arial";
-
-        ctx.fillText(
-            b.ice ? "❄️" : b.pierce ? "🟣" : b.spore ? "🟡" : "🟢",
-            b.x,
-            b.y
-        );
-    }
-}
-
-function dibujarSoles() {
-    for (const s of suns) {
-        ctx.font = "30px Arial";
-        ctx.fillText("☀️", s.x, s.y);
-    }
-}
-
-// -----------------------------
-// DIBUJAR EXPLOSIONES
-// -----------------------------
-
-function dibujarEfectos() {
-    for (const e of fx) {
-        const progress = e.timer / e.maxTimer;
-
-        ctx.beginPath();
-
-        ctx.arc(
-            e.x,
-            e.y,
-            e.radius * (1 - progress * 0.5),
-            0,
-            Math.PI * 2
-        );
-
-        ctx.fillStyle = `rgba(255,120,20,${progress * 0.5})`;
-        ctx.fill();
-
-        ctx.strokeStyle = `rgba(255,220,80,${progress})`;
-        ctx.lineWidth = 5;
-        ctx.stroke();
-    }
-}
-
-// -----------------------------
-// BUCLE PRINCIPAL
-// -----------------------------
-
-function dibujar() {
-    dibujarTablero();
-    dibujarPlantas();
-    dibujarZombies();
-    dibujarProyectiles();
-    dibujarSoles();
-    dibujarEfectos();
-}
-
-function loop() {
-    actualizar();
-    dibujar();
-
-    requestAnimationFrame(loop);
-}
-
-// -----------------------------
-// INICIAR
-// -----------------------------
-
-initUI();
-configurarNivel(1);
-pantallaInicio();
-loop();
-
+function drawPlant(p){let x=p.x+45,y=p.y+60,t=frame*.045+ p.col;let bob=Math.sin(t)*2;ctx.save();ctx.translate(x,y+bob);if(p.type==='potatoMine'&&!p.armed){ctx.globalAlpha=.65;ctx.fillStyle='#654a32';ctx.beginPath();ctx.ellipse(0,15,27,9,0,0,7);ctx.fill();ctx.font='28px serif';ctx.textAlign='center';ctx.fillText('🟤',0,7);ctx.restore();return}
+ // shadow
+ ctx.fillStyle='#254b263d';ctx.beginPath();ctx.ellipse(0,24,29,8,0,0,7);ctx.fill();
+ // soft glow for special plants
+ if(['shadowPeashooter','moonflower','lightning','laserbean','coldsnap'].includes(p.type)){ctx.fillStyle=p.type==='moonflower'?'#a8a0ff30':'#8eeaff25';ctx.beginPath();ctx.arc(0,0,34+Math.sin(t)*2,0,7);ctx.fill()}
+ ctx.font=p.type==='potatoMine'?'34px serif':'43px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(PLANTS[p.type].ico,0,0);
+ // little leaf accents
+ ctx.strokeStyle='#2e7e37';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-10,12);ctx.quadraticCurveTo(-28,3,-25,15);ctx.moveTo(10,12);ctx.quadraticCurveTo(28,1,25,15);ctx.stroke();
+ if(p.type==='potatoMine'&&!p.armed){ctx.fillStyle='#382c1c';ctx.fillRect(-25,-32,50,5);ctx.fillStyle='#f3cf5b';ctx.fillRect(-25,-32,50*Math.min(1,p.t/900),5)}
+ if(p.hp<p.maxHp*.75){ctx.fillStyle='#542b20';ctx.fillRect(-25,-35,50,5);ctx.fillStyle='#70db50';ctx.fillRect(-25,-35,50*Math.max(0,p.hp/p.maxHp),5)}
+ ctx.restore()}
+function drawZombie(z){ctx.save();ctx.translate(z.x,z.y);let walk=Math.sin(frame*.12+z.walk)*3;ctx.translate(0,walk);ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(0,23,25,7,0,0,7);ctx.fill();ctx.font=z.type==='boss'?'57px serif':'42px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ZOMBIES[z.type].ico,0,0);if(z.slow>0){ctx.strokeStyle='#b5f0ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-8,27,0,7);ctx.stroke()}let bw=z.type==='boss'||z.type==='yeti'?65:43;ctx.fillStyle='#452222';ctx.fillRect(-bw/2,-37,bw,5);ctx.fillStyle='#e65343';ctx.fillRect(-bw/2,-37,bw*Math.max(0,z.hp/z.maxHp),5);ctx.restore()}
+function draw(){ctx.save();if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.8;if(shake<.5)shake=0}drawBackground();
+ for(const m of mowers){if(m.active){ctx.font='31px serif';ctx.fillText('🚜',m.x,m.row*CH+64)}}
+ for(const p of plants)drawPlant(p);for(const z of zombies)drawZombie(z);
+ for(const b of shots){ctx.font='23px serif';let ico={ice:'❄️',cold:'❄️',shadow:'🟣',laser:'💠',lob:'🥬',kernel:'🌽',lightning:'⚡',primal:'🟢',boomerang:'🌸'}[b.kind]||'🟢';ctx.fillText(ico,b.x,b.y)}
+ for(const s of suns){let pulse=1+Math.sin(s.phase)*.08;ctx.save();ctx.translate(s.x,s.y);ctx.scale(pulse,pulse);ctx.shadowColor='#fff27a';ctx.shadowBlur=14;ctx.font='30px serif';ctx.fillText('☀️',0,0);ctx.restore()}
+ for(const p of particles){if(p.burst){ctx.beginPath();ctx.arc(p.x,p.y,p.r*(1-p.t/30),0,7);ctx.fillStyle=p.fire?'#ff8c3260':'#ffe26b55';ctx.fill();ctx.strokeStyle='#fff1a0';ctx.lineWidth=3;ctx.stroke()}else{ctx.font='15px serif';ctx.fillText(p.ico,p.x,p.y)}}
+ ctx.restore()}
+function loop(){update();draw();requestAnimationFrame(loop)}
+// Unlock the first batch of classic plants at milestones, and future plants in the second world.
+function grantProgressPlants(){if(world==='classic'){if(level>=2)unlock('cabbage');if(level>=3)unlock('repeater');if(level>=4)unlock('spikeweed');if(level>=5)unlock('chomper');if(level>=6)unlock('torchwood');if(level>=8)unlock('threepeater');if(level>=10)unlock('jalapeno');if(level>=12)unlock('kernelpult');if(level>=15)unlock('shadowPeashooter')}else{if(level>=1)unlock('bloomerang');if(level>=3)unlock('bonkchoy');if(level>=5)unlock('lightning');if(level>=7)unlock('laserbean');if(level>=9)unlock('primalpea');if(level>=11)unlock('moonflower');if(level>=13)unlock('coldsnap')}}
+const oldUpdate=update; // progression rewards are granted when the player advances from a completed stage.
+const _prepare=prepareLevel;
+prepareLevel=function(n){grantProgressPlantsFor(n);_prepare(n)};
+function grantProgressPlantsFor(n){if(world==='classic'){if(n>=2)unlock('cabbage');if(n>=3)unlock('repeater');if(n>=4)unlock('spikeweed');if(n>=5)unlock('chomper');if(n>=6)unlock('torchwood');if(n>=8)unlock('threepeater');if(n>=10)unlock('jalapeno');if(n>=12)unlock('kernelpult');if(n>=15)unlock('shadowPeashooter')}else if(world==='future'){if(n>=1)unlock('bloomerang');if(n>=3)unlock('bonkchoy');if(n>=5)unlock('lightning');if(n>=7)unlock('laserbean');if(n>=9)unlock('primalpea');if(n>=11)unlock('moonflower');if(n>=13)unlock('coldsnap')}}
+function startMenuEggClick(e){}
+// Keep menu background click area as the one and only egg; only one hidden collectible exists.
+canvas.addEventListener('click',e=>{if(scene!=='MENU'||save.egg)return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(x<OX&&y<72){save.egg=true;unlock('apisonaflor');achievement('egg');persist();renderMenu()}});
+$('pauseBtn').style.display='none';renderMenu();loop();
 </script>
 </body>
 </html>
