@@ -100,7 +100,26 @@ body{-webkit-user-select:none;user-select:none}
  <div id="hint">Selecciona una semilla y colócala en el césped. Recoge los soles para plantar. La pala elimina plantas.</div>
 </div>
 <div id="toast"><strong id="toastTitle">¡Logro desbloqueado!</strong><span id="toastText"></span></div>
-<script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+import { getFirestore, doc, setDoc, collection, query, orderBy, limit, getDocs } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+
+const firebaseConfig = {
+  apiKey: "TU_API_KEY",
+  authDomain: "base-jardin.firebaseapp.com",
+  projectId: "base-jardin",
+  storageBucket: "base-jardin.firebasestorage.app",
+  messagingSenderId: "1003186301536",
+  appId: "TU_APP_ID"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+// A partir de aquí continúa tu código normal del juego (const PLANTS, ZOMBIES, etc.)...
+
 const $=id=>document.getElementById(id),canvas=$('board'),ctx=canvas.getContext('2d');
 // Rendimiento: los emojis se dibujan una vez en una miniatura y luego se copian (mucho más rápido que fillText cada fotograma)
 const _ft=ctx.fillText.bind(ctx),SPC={};
@@ -234,19 +253,67 @@ const TOUCH=matchMedia('(pointer:coarse)').matches;
 function goFull(){let e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;try{if(f)f.call(e);if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(x){}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&scene==='PLAY')pauseGame()});
 // ---------- Tabla de clasificación (base de datos de la página) ----------
+ // --- 2. ESTO REEMPLAZA LAS FUNCIONES QUE BORRASTE ---
+let UID = null, lbLast = '', lbErr = '', lbCur = 'bestWave';
+
+async function lbInit() {
+  try {
+    await signInAnonymously(auth);
+    onAuthStateChanged(auth, (user) => {
+      if (user) { UID = user.uid; syncLB(true); }
+    });
+  } catch (e) { console.error(e); }
+}
+
+async function syncLB(force) {
+  if (!save.lbOn || !db || !UID) return;
+  let p = lbPayload(), sig = JSON.stringify({...p, t: 0});
+  if (!force && sig === lbLast) return;
+  try {
+    await setDoc(doc(db, 'leaderboard', UID), p);
+    lbLast = sig; lbErr = '';
+  } catch (e) { lbErr = e.code || 'error'; }
+}
+
+function lbLeave() {
+  save.lbOn = false;
+  persist();
+  // Borra la puntuación del usuario en Firestore de forma segura si decide salir
+  if (db && UID) {
+    import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js').then(({ deleteDoc }) => {
+      deleteDoc(doc(db, 'leaderboard', UID));
+    });
+  }
+  lbLast = '';
+  renderLB();
+}
+
+async function loadLB() {
+  let el = $('lbList'); if (!el) return;
+  try {
+    await syncLB(false);
+    const q = query(collection(db, 'leaderboard'), orderBy(lbCur, 'desc'), limit(20));
+    const snap = await getDocs(q);
+    let h = '';
+    snap.forEach((d) => {
+      let x = d.data() || {}, me = d.id === UID;
+      let n = v => Math.max(0, Math.min(1e6, parseInt(v) || 0));
+      let pr = n(x.classic) >= 15 ? 'Futuro ' + n(x.future) + '/15' : 'Clásico ' + n(x.classic) + '/15';
+      let ic = (Array.isArray(x.pl) ? x.pl : []).filter(k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(PLANTS, k)).slice(0, 60).map(k => PLANTS[k].ico).join('');
+      h += `<div class="entry" style="margin:5px 0;text-align:left;${me ? 'border-color:#3b8b38;background:#e4f7c4' : ''}"><b># ${esc(String(x.nick || 'Jardinero').slice(0, 16))}${me ? ' (tú)' : ''}</b><br><small>🗺️ ${pr} · ♾️ Oleada ${n(x.bestWave)} · 🌱 ${n(x.nplants)} plantas</small><div style="font-size:14px;line-height:1.25">${ic}</div></div>`;
+    });
+    el.innerHTML = (lbErr && save.lbOn ? `<p><small>Error: ${esc(lbErr)}</small></p>` : '') + (h || 'Aún no hay jugadores.');
+  } catch (e) { el.textContent = 'No se pudo cargar la tabla (' + (e.code || e.message) + ').'; }
+}
+
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let DB=null,UID=null,lbLast='',lbErr='',lbCur='bestWave';
-async function lbInit(){try{if(typeof claude==='undefined')return;DB=await claude.use('db');let u=await claude.use('user');UID=u?await u.id():null}catch(e){DB=null}}
 function lbPayload(){let u=save.unlocked.filter(k=>PLANTS[k]);return{nick:(save.nick||'Jardinero').slice(0,16),classic:save.classic||0,future:save.future||0,prog:(save.classic||0)+(save.future||0),bestWave:save.bestWave||0,nplants:u.length,pl:u.slice(0,60),t:Date.now()}}
-async function syncLB(force){if(!save.lbOn||!DB||!UID)return;let p=lbPayload(),sig=JSON.stringify({...p,t:0});if(!force&&sig===lbLast)return;try{await DB.doc('leaderboard/'+UID).set(p);lbLast=sig;lbErr=''}catch(e){lbErr=(e&&e.code)||'error'}}
 setInterval(()=>syncLB(false),20000);
 function openLB(){if(scene==='PLAY'){notify('Pausa primero','Abre la tabla desde el menú.');return}renderLB()}
 function renderLB(){let on=save.lbOn;overlay('🏅 Tabla de clasificación',`<p style="font-size:13px">Si te unes, tu apodo, nivel, plantas y récord serán visibles para quienes abran esta página.</p><p>${on?`Apodo: <input id="nick" maxlength="16" value="${esc(save.nick||'')}" style="padding:8px;border-radius:8px;border:2px solid #b69b5a;max-width:150px"> <button onclick="lbSave()">Guardar</button> <button class="secondary" onclick="lbLeave()">Salir</button>`:'<button onclick="lbJoin()">Unirme a la tabla</button>'}</p><div style="margin:8px 0"><button class="secondary" onclick="lbSet('bestWave')">♾️ Supervivencia</button><button class="secondary" onclick="lbSet('prog')">🗺️ Progreso</button><button class="secondary" onclick="lbSet('nplants')">🌱 Plantas</button></div><div id="lbList">Cargando…</div>`,'<button onclick="closeOverlay();renderMenu()">Cerrar</button>');loadLB()}
 function lbSet(t){lbCur=t;loadLB()}
 function lbJoin(){save.lbOn=true;save.nick=save.nick||'Jardinero'+(100+Math.floor(Math.random()*900));persist();syncLB(true).then(renderLB)}
 function lbSave(){let v=($('nick').value||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,16);save.nick=v||'Jardinero';persist();syncLB(true).then(loadLB)}
-function lbLeave(){save.lbOn=false;persist();if(DB&&UID)DB.doc('leaderboard/'+UID).delete().catch(()=>{});lbLast='';renderLB()}
-async function loadLB(){let el=$('lbList');if(!el)return;if(!DB){el.textContent='La tabla no está disponible aquí (abre la página con sesión iniciada en Claude).';return}
  try{await syncLB(false);let to=new Promise((_,r)=>setTimeout(()=>r(new Error('tiempo agotado')),10000)),snap=await Promise.race([DB.collection('leaderboard').orderBy(lbCur,'desc').limit(20).get(),to]),h='';
   snap.docs.forEach((d,i)=>{let x=d.data()||{},me=d.id===UID,n=v=>Math.max(0,Math.min(1e6,parseInt(v)||0)),pr=n(x.classic)>=15?'Futuro '+n(x.future)+'/15':'Clásico '+n(x.classic)+'/15',ic=(Array.isArray(x.pl)?x.pl:[]).filter(k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(PLANTS,k)).slice(0,60).map(k=>PLANTS[k].ico).join('');
    h+=`<div class="entry" style="margin:5px 0;text-align:left;${me?'border-color:#3b8b38;background:#e4f7c4':''}"><b>#${i+1} ${esc(String(x.nick||'Jardinero').slice(0,16))}${me?' (tú)':''}</b><br><small>🗺️ ${pr} · ♾️ Oleada ${n(x.bestWave)} · 🌱 ${n(x.nplants)} plantas</small><div style="font-size:14px;line-height:1.25">${ic}</div></div>`});
